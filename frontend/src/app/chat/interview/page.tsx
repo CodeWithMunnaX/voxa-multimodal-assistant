@@ -208,7 +208,7 @@ export default function InterviewPage() {
                     <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider flex items-center gap-2 mb-4">
                       <Briefcase className="h-4 w-4 text-primary" /> Target Role
                     </h3>
-                    <div className="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#06b6d4 transparent' }}>
+                    <div className="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-2" style={{ scrollbarWidth: 'thin', scrollbarColor: '#4F46E5 transparent' }}>
                       {[
                         "Software Engineer", "Product Manager", "UX/UI Designer", 
                         "Data Scientist", "Marketing Manager", "Financial Analyst", 

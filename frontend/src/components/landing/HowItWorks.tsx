@@ -7,7 +7,7 @@ const steps = [
 const stack = [
   ["Frontend", "Next.js 16, React 19, TypeScript, Tailwind CSS"],
   ["Backend", "FastAPI, async SQLAlchemy, PostgreSQL (Neon)"],
-  ["AI", "Groq (gpt-oss-120b) or Gemini through one OpenAI-compatible client, with model fallback"],
+  ["AI", "Groq (gpt-oss-120b), Gemini or OpenAI through one OpenAI-compatible client, with retries and model fallback"],
   ["Quality", "pytest API tests, GitHub Actions CI, rate limiting, per-user data isolation"],
 ];
 

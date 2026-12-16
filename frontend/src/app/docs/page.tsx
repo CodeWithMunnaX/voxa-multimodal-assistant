@@ -14,7 +14,7 @@ const steps = [
 ]
 
 const guides = [
-  { icon: MessageSquare, title: "AI Chat", href: "/chat/ai-chat", body: "Ask anything. Conversations keep context, support Markdown and code blocks, and are saved to History. Organise chats into folders." },
+  { icon: MessageSquare, title: "AI Chat", href: "/chat/ai-chat", body: "Ask anything. Conversations keep context, support Markdown and code blocks, and are saved to History." },
   { icon: Mic, title: "Voice Assistant", href: "/chat/voice", body: "Speak your question and hear the answer read back. Uses your browser's speech recognition, so allow microphone access." },
   { icon: GraduationCap, title: "AI Tutor", href: "/chat/tutor", body: "Choose a subject and learn step by step. The tutor explains, gives examples and checks your understanding." },
   { icon: FileText, title: "Doc Analyzer", href: "/chat/docs", body: "Upload a PDF, DOCX or TXT file. Voxa extracts the text and answers questions grounded in your document." },
@@ -25,7 +25,7 @@ const guides = [
 ]
 
 const faqs = [
-  { q: "Which AI model does Voxa use?", a: "Voxa talks to models through an OpenAI-compatible API. The hosted version uses Google Gemini, with automatic fallback between models when one is busy." },
+  { q: "Which AI model does Voxa use?", a: "Voxa talks to models through an OpenAI-compatible API. The hosted version uses Groq's open-weight gpt-oss models, with Gemini and OpenAI supported through the same client." },
   { q: "Is my data private?", a: "Your chats, notes and documents are linked to your account and only returned to you when you're signed in. Passwords are stored as bcrypt hashes." },
   { q: "Why is the first request slow?", a: "The backend runs on a free hosting tier that sleeps when idle. The first request after a quiet period can take up to a minute while it wakes up." },
   { q: "What file types can I upload?", a: "PDF, DOCX and TXT for document analysis, and common image formats for the image tools." },
