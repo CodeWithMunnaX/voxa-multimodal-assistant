@@ -25,7 +25,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
-              The premium AI productivity ecosystem. Voice, documents, and learning, unified in one intelligent workspace.
+              A free, open-source study and interview-prep assistant. Chat, documents, notes, quizzes and mock interviews in one account.
             </p>
             <div className="flex items-center gap-4">
               <a href="https://github.com/CodeWithMunnaX" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="h-10 w-10 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-secondary transition-colors">
@@ -37,10 +37,11 @@ export function Footer() {
           <div>
             <h4 className="font-semibold text-foreground mb-6">Product</h4>
             <ul className="space-y-4 text-sm text-muted-foreground">
-              <li><Link href="/#features" className="hover:text-primary transition-colors">Features</Link></li>
-              <li><Link href="/chat/voice" className="hover:text-primary transition-colors">Voice Assistant</Link></li>
-              <li><Link href="/chat/docs" className="hover:text-primary transition-colors">Document Analyzer</Link></li>
-              <li><Link href="/chat/tutor" className="hover:text-primary transition-colors">AI Tutor</Link></li>
+              <li><Link href="/features" className="hover:text-primary transition-colors">All features</Link></li>
+              <li><Link href="/features/doc-analyzer" className="hover:text-primary transition-colors">Doc Analyzer</Link></li>
+              <li><Link href="/features/quiz" className="hover:text-primary transition-colors">Quiz Me</Link></li>
+              <li><Link href="/features/mock-interview" className="hover:text-primary transition-colors">Mock Interview</Link></li>
+              <li><Link href="/features/ai-tutor" className="hover:text-primary transition-colors">AI Tutor</Link></li>
             </ul>
           </div>
 
@@ -49,25 +50,20 @@ export function Footer() {
             <ul className="space-y-4 text-sm text-muted-foreground">
               <li><Link href="/docs" className="hover:text-primary transition-colors">Documentation</Link></li>
               <li><Link href="/blog" className="hover:text-primary transition-colors">Blog</Link></li>
-              <li><Link href="/docs#faq" className="hover:text-primary transition-colors">FAQ</Link></li>
+              <li><Link href="/faq" className="hover:text-primary transition-colors">FAQ</Link></li>
               <li><Link href="/contact" className="hover:text-primary transition-colors">Contact</Link></li>
               <li><a href="https://voxa-api-wvlu.onrender.com/docs" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">API Reference</a></li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-semibold text-foreground mb-6">Stay Updated</h4>
-            <p className="text-muted-foreground text-sm mb-4">Subscribe to our newsletter for the latest AI features.</p>
-            <div className="flex items-center gap-2">
-              <input 
-                type="email" 
-                placeholder="Enter your email" 
-                className="bg-white border border-input rounded-xl px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary w-full"
-              />
-              <Button size="icon" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl shrink-0">
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
+            <h4 className="font-semibold text-foreground mb-6">Project</h4>
+            <ul className="space-y-4 text-sm text-muted-foreground">
+              <li><Link href="/about" className="hover:text-primary transition-colors">About</Link></li>
+              <li><Link href="/security" className="hover:text-primary transition-colors">Security and privacy</Link></li>
+              <li><a href="https://github.com/CodeWithMunnaX/voxa-multimodal-assistant" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">Source on GitHub</a></li>
+              <li><a href="https://voxa-api-wvlu.onrender.com/health" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">API status</a></li>
+            </ul>
           </div>
         </div>
 
