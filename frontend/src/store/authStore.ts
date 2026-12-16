@@ -6,6 +6,7 @@ interface User {
   email: string;
   name: string | null;
   role: string;
+  avatar_url?: string | null;
 }
 
 interface AuthState {

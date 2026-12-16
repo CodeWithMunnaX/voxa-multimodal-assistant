@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Mic, Loader2, ArrowRight } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
-import { api } from "@/lib/api"
+import { api, errorMessage } from "@/lib/api"
 import { useAuthStore } from "@/store/authStore"
 import { toast } from "sonner"
 
@@ -53,9 +53,9 @@ export default function AuthPage() {
       await login(loginData.access_token)
       toast.success("Welcome back!")
       router.push("/chat")
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred.")
-      toast.error(err.message || "An unexpected error occurred.")
+    } catch (err) {
+      setError(errorMessage(err, "An unexpected error occurred."))
+      toast.error(errorMessage(err, "An unexpected error occurred."))
     } finally {
       setIsLoading(false)
     }
@@ -73,41 +73,31 @@ export default function AuthPage() {
       await login(loginData.access_token)
       toast.success("Logged in to the demo workspace")
       router.push("/chat")
-    } catch (err: any) {
-      setError(err.message || "Demo login failed. The server may be waking up, try again in a minute.")
+    } catch (err) {
+      setError(errorMessage(err, "Demo login failed. The server may be waking up, try again in a minute."))
     } finally {
       setIsLoading(false)
     }
   }
 
+  // "Try the demo account" on the home page links here with ?demo=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("demo") === "1") handleDemoLogin()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center font-sans relative overflow-hidden">
-      <div className="absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-background/60 z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/70 to-transparent z-10" />
-        <motion.img 
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 0.15, scale: 1 }}
-          transition={{ duration: 1.5, ease: "easeOut" }}
-          src="/auth-hero.png" 
-          alt="Voxa AI Background" 
-          className="w-full h-full object-cover" 
-          style={!isLogin ? { transform: 'scaleX(-1)' } : undefined}
-        />
-        <div className={`absolute w-[500px] h-[500px] rounded-full blur-[120px] pointer-events-none z-10 transition-all duration-700 ${isLogin ? 'top-1/4 left-1/4 bg-[#7C5CFF]/15' : 'top-0 right-0 bg-purple-400/20'}`} />
-        <div className={`absolute w-[600px] h-[600px] rounded-full blur-[150px] pointer-events-none z-10 transition-all duration-700 ${isLogin ? 'bottom-1/4 right-1/4 bg-[#4F8CFF]/15' : 'bottom-0 left-0 bg-[#7C5CFF]/15'}`} />
-      </div>
 
       <div className="w-full max-w-md p-6 z-20 relative">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="bg-card/90 backdrop-blur-2xl border border-border p-8 rounded-3xl shadow-[0_8px_40px_-12px_rgba(124,92,255,0.25)]"
+          className="bg-card/90 backdrop-blur-2xl border border-border p-8 rounded-3xl shadow-[0_8px_40px_-12px_rgba(79,70,229,0.25)]"
         >
           <Link href="/" className="flex items-center justify-center gap-3 font-bold text-3xl tracking-tight mb-8 transition-transform hover:opacity-80">
-            <div className={`h-10 w-10 rounded-xl bg-gradient-to-tr flex items-center justify-center text-white transition-colors duration-500 ${isLogin ? 'from-[#7C5CFF] to-[#4F8CFF] shadow-[0_4px_16px_-4px_rgba(124,92,255,0.5)]' : 'from-[#4F8CFF] to-[#7C5CFF] shadow-[0_4px_16px_-4px_rgba(124,92,255,0.5)]'}`}>
+            <div className={`h-10 w-10 rounded-xl bg-gradient-to-tr flex items-center justify-center text-white transition-colors duration-500 ${isLogin ? 'from-[#4F46E5] to-[#4F46E5] shadow-[0_4px_16px_-4px_rgba(79,70,229,0.5)]' : 'from-[#4F46E5] to-[#4F46E5] shadow-[0_4px_16px_-4px_rgba(79,70,229,0.5)]'}`}>
               <Mic className="h-5 w-5" />
             </div>
             <span className="text-foreground">Voxa <span className={`font-medium transition-colors duration-500 ${isLogin ? 'text-primary' : 'text-purple-600'}`}>AI</span></span>
@@ -247,7 +237,7 @@ export default function AuthPage() {
               )}
             </AnimatePresence>
             
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl font-bold text-base shadow-[0_4px_24px_-8px_rgba(124,92,255,0.5)] transition-all group relative overflow-hidden mt-2" disabled={isLoading}>
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12 rounded-xl font-bold text-base shadow-[0_4px_24px_-8px_rgba(79,70,229,0.5)] transition-all group relative overflow-hidden mt-2" disabled={isLoading}>
               <div className={`absolute inset-0 bg-gradient-to-r opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-[-100%] group-hover:translate-x-[100%] duration-1000 ${isLogin ? 'from-white/0 via-white/20 to-white/0' : 'from-white/0 via-white/20 to-white/0'}`} />
               {isLoading ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

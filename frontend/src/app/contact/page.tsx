@@ -70,7 +70,7 @@ export default function ContactPage() {
           </label>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 shadow-[0_4px_24px_-8px_rgba(124,92,255,0.5)]"
+            className="inline-flex items-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 shadow-[0_4px_24px_-8px_rgba(79,70,229,0.5)]"
           >
             <Send className="h-4 w-4" /> Send message
           </button>

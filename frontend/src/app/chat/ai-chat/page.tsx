@@ -1,25 +1,16 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Bell, Search, Sun, Moon, Paperclip, Mic, MicOff, Send, Loader2, Volume2, VolumeX } from "lucide-react"
+import { Paperclip, Mic, MicOff, Send, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ChatMessage } from "@/components/chat-message"
 
 // Types for Speech Recognition
-import { api } from "@/lib/api"
+import { api, errorMessage } from "@/lib/api"
 
 
 // Types for Speech Recognition
-declare global {
-  interface Window {
-    SpeechRecognition: any;
-    webkitSpeechRecognition: any;
-  }
-}
-
 import { useSearchParams } from "next/navigation"
 
 export default function ChatPage() {
@@ -34,7 +25,7 @@ export default function ChatPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(true)
   
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const recognitionRef = useRef<any>(null)
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   
   const searchParams = useSearchParams()
@@ -48,7 +39,7 @@ export default function ChatPage() {
         recognitionRef.current.continuous = true;
         recognitionRef.current.interimResults = true;
         
-        recognitionRef.current.onresult = (event: any) => {
+        recognitionRef.current.onresult = (event: SpeechRecognitionEventLike) => {
           let currentTranscript = "";
           for (let i = event.resultIndex; i < event.results.length; ++i) {
             if (event.results[i].isFinal) {
@@ -59,7 +50,7 @@ export default function ChatPage() {
           }
         };
 
-        recognitionRef.current.onerror = (event: any) => {
+        recognitionRef.current.onerror = (event: SpeechRecognitionErrorEventLike) => {
           console.error("Speech recognition error", event.error);
           setIsListening(false);
         };
@@ -185,9 +176,9 @@ export default function ChatPage() {
       // Speak the response
       speak(msgRes.content);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: "assistant", content: error.message || "Sorry, I encountered an error connecting to the server." }]);
+      setMessages(prev => [...prev, { role: "assistant", content: errorMessage(error, "Sorry, I encountered an error connecting to the server.") }]);
     } finally {
       setIsLoading(false);
     }
@@ -216,7 +207,7 @@ export default function ChatPage() {
           {isLoading && (
             <div className="flex flex-col gap-2 items-start">
               <div className="flex items-center gap-2 mb-1">
-                <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#7C5CFF] to-[#4F8CFF] flex items-center justify-center animate-pulse">
+                <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#4F46E5] flex items-center justify-center animate-pulse">
                   <Mic className="h-3.5 w-3.5 text-white" />
                 </div>
               </div>

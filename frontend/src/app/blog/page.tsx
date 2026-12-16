@@ -18,7 +18,7 @@ export default function BlogPage() {
     >
       <Link
         href={`/blog/${featured.slug}`}
-        className="group block mb-10 p-8 sm:p-10 rounded-[28px] bg-gradient-to-br from-[#7C5CFF] to-[#4F8CFF] text-white shadow-[0_12px_40px_-12px_rgba(124,92,255,0.6)]"
+        className="group block mb-10 p-8 sm:p-10 rounded-[28px] bg-gradient-to-br from-[#4F46E5] to-[#4F46E5] text-white shadow-[0_12px_40px_-12px_rgba(79,70,229,0.6)]"
       >
         <span className="text-xs font-semibold uppercase tracking-wide text-white/80">
           Featured · {featured.tag}

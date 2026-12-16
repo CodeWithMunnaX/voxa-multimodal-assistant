@@ -1,17 +1,14 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { 
-  User, Palette, Languages, Bot, Mic, Bell, 
-  Trash2, ShieldCheck, FolderOpen, Info, 
-  Upload, Check, Loader2, KeyRound, LogOut, HardDrive, HelpCircle, Mail, Globe, Eye, EyeOff
-} from "lucide-react"
-import { api } from "@/lib/api"
+import { User, Palette, Bot, Bell, Trash2, ShieldCheck, FolderOpen, Info, Upload, Check, Loader2, KeyRound, LogOut, HelpCircle, Mail, Eye, EyeOff } from "lucide-react"
+import { api, errorMessage } from "@/lib/api"
 import { useAuthStore } from "@/store/authStore"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
-import { useTheme } from "@/components/theme-provider"
+import { useTheme, type Theme } from "@/components/theme-provider"
+import { asList, type ApiDocument } from "@/lib/types"
 
 interface UserSettings {
   id: string
@@ -58,13 +55,9 @@ export default function SettingsPage() {
   const [totalStorageBytes, setTotalStorageBytes] = useState(0)
 
   useEffect(() => {
-    fetchSettingsAndStats()
-  }, [])
-
-  useEffect(() => {
     if (user) {
       setName(user.name || "")
-      setAvatarUrl((user as any).avatar_url || "")
+      setAvatarUrl(user.avatar_url || "")
     }
   }, [user])
 
@@ -74,14 +67,13 @@ export default function SettingsPage() {
       const res = await api.get<UserSettings>("/settings")
       setSettings(res)
       if (res && res.theme) {
-        setTheme(res.theme.toLowerCase() as any)
+        setTheme(res.theme.toLowerCase() as Theme)
       }
 
       // Fetch documents to compute storage usage
-      const docsRes = await api.get<any[]>("/documents")
-      const docs = Array.isArray(docsRes) ? docsRes : (docsRes as any).data || []
+      const docs = asList(await api.get<ApiDocument[]>("/documents"))
       setTotalFilesCount(docs.length)
-      const totalBytes = docs.reduce((acc: number, doc: any) => acc + (doc.file_size || 0), 0)
+      const totalBytes = docs.reduce((acc, doc) => acc + (doc.file_size || 0), 0)
       setTotalStorageBytes(totalBytes)
     } catch (e) {
       // Silently handle errors on load
@@ -90,13 +82,17 @@ export default function SettingsPage() {
     }
   }
 
+  useEffect(() => {
+    fetchSettingsAndStats()
+  }, [])
+
   const updateSettingsField = async (updatedFields: Partial<UserSettings>) => {
     if (!settings) return
     const newSettings = { ...settings, ...updatedFields }
     setSettings(newSettings)
 
     if (updatedFields.theme) {
-      setTheme(updatedFields.theme.toLowerCase() as any)
+      setTheme(updatedFields.theme.toLowerCase() as Theme)
     }
 
     try {
@@ -136,34 +132,14 @@ export default function SettingsPage() {
     const toastId = toast.loading("Uploading profile picture...")
 
     try {
-      const fileData = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-
-      const res = await fetch("/next-api/upload-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
-          fileData: fileData
-        })
-      })
-
-      const json = await res.json()
-      if (res.ok && json.url) {
-        setAvatarUrl(json.url)
-        await api.put("/settings/profile", { name, avatar_url: json.url })
-        toast.success("Profile picture updated!", { id: toastId })
-      } else {
-        throw new Error(json.error || "Upload failed")
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to upload avatar", { id: toastId })
+      const form = new FormData()
+      form.append("file", file)
+      const { url } = await api.upload<{ url: string }>("/media/upload", form)
+      setAvatarUrl(url)
+      await api.put("/settings/profile", { name, avatar_url: url })
+      toast.success("Profile picture updated!", { id: toastId })
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to upload avatar"), { id: toastId })
     } finally {
       setIsUploadingAvatar(false)
     }
@@ -190,8 +166,8 @@ export default function SettingsPage() {
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-    } catch (error: any) {
-      toast.error(error?.message || error?.detail || "Current password is incorrect")
+    } catch (error) {
+      toast.error(errorMessage(error, "Current password is incorrect"))
     } finally {
       setIsChangingPassword(false)
     }
@@ -255,7 +231,7 @@ export default function SettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-semibold rounded-none border text-left transition-all ${
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-xs font-semibold rounded-lg border text-left transition-all ${
                       isActive 
                         ? "bg-card border-border text-foreground shadow-sm" 
                         : "bg-transparent border-transparent text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -275,7 +251,7 @@ export default function SettingsPage() {
                     toast.success("Logged out successfully")
                     window.location.href = "/auth"
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-xs font-semibold rounded-none border border-red-100 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-200 transition-all"
+                  className="w-full flex items-center gap-3 px-4 py-3 text-xs font-semibold rounded-lg border border-red-100 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-200 transition-all"
                 >
                   <LogOut className="w-4 h-4 text-red-600" />
                   <span>Log Out Account</span>
@@ -284,7 +260,7 @@ export default function SettingsPage() {
             </div>
 
             {/* Content Area */}
-            <div className="lg:col-span-3 bg-card border border-border rounded-none p-6 shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)] min-h-[500px]">
+            <div className="lg:col-span-3 bg-card border border-border rounded-lg p-6 shadow-[0_4px_24px_-8px_rgba(79,70,229,0.15)] min-h-[500px]">
 
               {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-32 text-muted-foreground">
@@ -300,7 +276,7 @@ export default function SettingsPage() {
                       
                       {/* Avatar */}
                       <div className="flex items-center gap-6">
-                        <div className="relative w-20 h-20 bg-secondary border border-border rounded-none flex items-center justify-center overflow-hidden">
+                        <div className="relative w-20 h-20 bg-secondary border border-border rounded-lg flex items-center justify-center overflow-hidden">
                           {avatarUrl ? (
                             <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                           ) : (
@@ -319,7 +295,7 @@ export default function SettingsPage() {
                             variant="secondary" 
                             onClick={() => fileInputRef.current?.click()} 
                             disabled={isUploadingAvatar}
-                            className="bg-white hover:bg-muted text-foreground rounded-none border border-border shadow-sm text-xs h-9 px-4"
+                            className="bg-white hover:bg-muted text-foreground rounded-lg border border-border shadow-sm text-xs h-9 px-4"
                           >
                             <Upload className="w-3.5 h-3.5 mr-2" /> Upload New Picture
                           </Button>
@@ -335,7 +311,7 @@ export default function SettingsPage() {
                             value={name} 
                             onChange={(e) => setName(e.target.value)} 
                             placeholder="Your Name" 
-                            className="bg-white border-input rounded-none text-xs text-foreground h-10"
+                            className="bg-white border-input rounded-lg text-xs text-foreground h-10"
                           />
                         </div>
                         <div className="space-y-1.5">
@@ -343,7 +319,7 @@ export default function SettingsPage() {
                           <Input 
                             value={user?.email || ""} 
                             disabled 
-                            className="bg-muted border-border rounded-none text-xs text-muted-foreground h-10 cursor-not-allowed"
+                            className="bg-muted border-border rounded-lg text-xs text-muted-foreground h-10 cursor-not-allowed"
                           />
                         </div>
                       </div>
@@ -352,7 +328,7 @@ export default function SettingsPage() {
                         <Button 
                           onClick={handleProfileSave} 
                           disabled={isSaving}
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none text-xs h-9 px-6 font-semibold"
+                          className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs h-9 px-6 font-semibold"
                         >
                           Save Changes
                         </Button>
@@ -368,7 +344,7 @@ export default function SettingsPage() {
                       {/* Theme */}
                       <div className="space-y-3">
                         <label className="text-xs font-semibold text-foreground block">Theme</label>
-                        <div className="flex items-center gap-2 p-4 max-w-xs border border-primary bg-secondary text-primary text-xs font-mono font-bold uppercase rounded-none shadow-sm">
+                        <div className="flex items-center gap-2 p-4 max-w-xs border border-primary bg-secondary text-primary text-xs font-mono font-bold uppercase rounded-lg shadow-sm">
                           <Check className="w-3.5 h-3.5" /> Light
                         </div>
                         <p className="text-[11px] text-muted-foreground">Voxa AI uses a light interface.</p>
@@ -382,7 +358,7 @@ export default function SettingsPage() {
                             <button
                               key={lang}
                               onClick={() => updateSettingsField({ language: lang })}
-                              className={`p-4 border text-center text-xs font-medium transition-all rounded-none ${
+                              className={`p-4 border text-center text-xs font-medium transition-all rounded-lg ${
                                 settings.language === lang 
                                   ? "bg-secondary border-primary text-primary font-bold shadow-sm" 
                                   : "bg-white border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
@@ -409,7 +385,7 @@ export default function SettingsPage() {
                             <button
                               key={style}
                               onClick={() => updateSettingsField({ ai_response_style: style })}
-                              className={`p-3 border text-center text-xs font-medium transition-all rounded-none ${
+                              className={`p-3 border text-center text-xs font-medium transition-all rounded-lg ${
                                 settings.ai_response_style === style 
                                   ? "bg-secondary border-primary text-primary font-bold shadow-sm" 
                                   : "bg-white border-border text-muted-foreground hover:border-primary/40 hover:text-foreground"
@@ -430,7 +406,7 @@ export default function SettingsPage() {
                           </div>
                           <button
                             onClick={() => updateSettingsField({ voice_enabled: !settings.voice_enabled })}
-                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-none ${
+                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-lg ${
                               settings.voice_enabled ? "bg-primary justify-end" : "bg-neutral-200 justify-start"
                             }`}
                           >
@@ -444,7 +420,7 @@ export default function SettingsPage() {
                             <select
                               value={settings.voice_speed}
                               onChange={(e) => updateSettingsField({ voice_speed: e.target.value })}
-                              className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
                             >
                               <option value="slow">Slow</option>
                               <option value="normal">Normal</option>
@@ -456,7 +432,7 @@ export default function SettingsPage() {
                             <select
                               value={settings.voice_gender}
                               onChange={(e) => updateSettingsField({ voice_gender: e.target.value })}
-                              className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                              className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
                             >
                               <option value="Female">Female</option>
                               <option value="Male">Male</option>
@@ -480,7 +456,7 @@ export default function SettingsPage() {
                           </div>
                           <button
                             onClick={() => updateSettingsField({ notifications_enabled: !settings.notifications_enabled })}
-                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-none ${
+                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-lg ${
                               settings.notifications_enabled ? "bg-primary justify-end" : "bg-neutral-200 justify-start"
                             }`}
                           >
@@ -495,7 +471,7 @@ export default function SettingsPage() {
                           </div>
                           <button
                             onClick={() => updateSettingsField({ auto_save_chat: !settings.auto_save_chat })}
-                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-none ${
+                            className={`w-12 h-6 flex items-center p-1 transition-all rounded-lg ${
                               settings.auto_save_chat ? "bg-primary justify-end" : "bg-neutral-200 justify-start"
                             }`}
                           >
@@ -511,7 +487,7 @@ export default function SettingsPage() {
                         <Button 
                           onClick={() => setIsClearModalOpen(true)} 
                           variant="destructive" 
-                          className="bg-red-50 border border-red-100 text-red-600 hover:bg-red-600 hover:text-white rounded-none text-xs h-9 px-4"
+                          className="bg-red-50 border border-red-100 text-red-600 hover:bg-red-600 hover:text-white rounded-lg text-xs h-9 px-4"
                         >
                           <Trash2 className="w-3.5 h-3.5 mr-2" /> Clear All Chat History
                         </Button>
@@ -536,7 +512,7 @@ export default function SettingsPage() {
                               value={currentPassword} 
                               onChange={(e) => setCurrentPassword(e.target.value)} 
                               required 
-                              className="bg-white border-input rounded-none text-xs text-foreground h-10 pr-10"
+                              className="bg-white border-input rounded-lg text-xs text-foreground h-10 pr-10"
                             />
                             <button type="button" onClick={() => setShowCurrentPassword(!showCurrentPassword)} className="absolute right-3 top-3 text-muted-foreground hover:text-foreground">
                               {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -552,7 +528,7 @@ export default function SettingsPage() {
                               value={newPassword} 
                               onChange={(e) => setNewPassword(e.target.value)} 
                               required 
-                              className="bg-white border-input rounded-none text-xs text-foreground h-10 pr-10"
+                              className="bg-white border-input rounded-lg text-xs text-foreground h-10 pr-10"
                             />
                             <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className="absolute right-3 top-3 text-muted-foreground hover:text-foreground">
                               {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -567,14 +543,14 @@ export default function SettingsPage() {
                             value={confirmPassword} 
                             onChange={(e) => setConfirmPassword(e.target.value)} 
                             required 
-                            className="bg-white border-input rounded-none text-xs text-foreground h-10"
+                            className="bg-white border-input rounded-lg text-xs text-foreground h-10"
                           />
                         </div>
 
                         <Button 
                           type="submit" 
                           disabled={isChangingPassword} 
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none text-xs h-9 px-6 font-semibold"
+                          className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs h-9 px-6 font-semibold"
                         >
                           {isChangingPassword ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : <KeyRound className="w-3.5 h-3.5 mr-2" />}
                           Update Password
@@ -588,7 +564,7 @@ export default function SettingsPage() {
                         <Button 
                           onClick={logout} 
                           variant="outline" 
-                          className="bg-white border-border hover:bg-muted text-foreground rounded-none text-xs h-9 px-4"
+                          className="bg-white border-border hover:bg-muted text-foreground rounded-lg text-xs h-9 px-4"
                         >
                           <LogOut className="w-3.5 h-3.5 mr-2 text-rose-500" /> Logout All Devices
                         </Button>
@@ -607,7 +583,7 @@ export default function SettingsPage() {
                         <select
                           value={settings.default_upload_folder}
                           onChange={(e) => updateSettingsField({ default_upload_folder: e.target.value })}
-                          className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-none focus:outline-none focus:ring-2 focus:ring-primary/30"
+                          className="w-full bg-white border border-input text-xs text-foreground p-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30"
                         >
                           <option value="General">General / Root</option>
                           <option value="Documents">Doc Analyzer Files</option>
@@ -627,9 +603,9 @@ export default function SettingsPage() {
                           </span>
                         </div>
 
-                        <div className="w-full h-3 bg-muted border border-border overflow-hidden rounded-none">
+                        <div className="w-full h-3 bg-muted border border-border overflow-hidden rounded-lg">
                           <div 
-                            className="h-full bg-gradient-to-r from-[#7C5CFF] to-[#4F8CFF] transition-all duration-500" 
+                            className="h-full bg-gradient-to-r from-[#4F46E5] to-[#4F46E5] transition-all duration-500" 
                             style={{ width: `${Math.min(100, (totalStorageBytes / (5 * 1024 * 1024 * 1024)) * 100 || 2)}%` }} 
                           />
                         </div>
@@ -647,7 +623,7 @@ export default function SettingsPage() {
                     <div className="space-y-6">
                       <h2 className="text-lg font-bold text-foreground border-b border-border pb-3">About Voxa AI</h2>
 
-                      <div className="bg-muted border border-border p-4 space-y-3 rounded-none">
+                      <div className="bg-muted border border-border p-4 space-y-3 rounded-lg">
                         <div className="flex justify-between items-center text-xs">
                           <span className="text-muted-foreground font-medium">Application Version</span>
                           <span className="font-mono text-primary font-semibold">v3.2.0 (Pro Edition)</span>
@@ -665,10 +641,10 @@ export default function SettingsPage() {
                       <div className="pt-4 border-t border-border space-y-3">
                         <h3 className="text-xs font-semibold text-foreground">Support & Help Center</h3>
                         <div className="flex flex-wrap gap-3">
-                          <Button variant="secondary" className="bg-white hover:bg-muted text-foreground rounded-none border border-border shadow-sm text-xs h-9" onClick={() => window.open('https://github.com', '_blank')}>
+                          <Button variant="secondary" className="bg-white hover:bg-muted text-foreground rounded-lg border border-border shadow-sm text-xs h-9" onClick={() => window.open('https://github.com', '_blank')}>
                             <HelpCircle className="w-3.5 h-3.5 mr-2" /> Documentation
                           </Button>
-                          <Button variant="secondary" className="bg-white hover:bg-muted text-foreground rounded-none border border-border shadow-sm text-xs h-9" onClick={() => window.location.href = 'mailto:support@voxa.ai'}>
+                          <Button variant="secondary" className="bg-white hover:bg-muted text-foreground rounded-lg border border-border shadow-sm text-xs h-9" onClick={() => window.location.href = 'mailto:support@voxa.ai'}>
                             <Mail className="w-3.5 h-3.5 mr-2" /> Contact Support
                           </Button>
                         </div>
@@ -685,7 +661,7 @@ export default function SettingsPage() {
           {/* CLEAR HISTORY CONFIRMATION MODAL */}
           {isClearModalOpen && (
             <div className="fixed inset-0 z-50 bg-[#1e1b2e]/40 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-card border border-border max-w-md w-full p-6 space-y-4 rounded-none shadow-[0_8px_40px_-8px_rgba(124,92,255,0.25)]">
+              <div className="bg-card border border-border max-w-md w-full p-6 space-y-4 rounded-lg shadow-[0_8px_40px_-8px_rgba(79,70,229,0.25)]">
                 <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                   <Trash2 className="w-5 h-5 text-red-500" /> Clear All Chat History?
                 </h3>
@@ -697,14 +673,14 @@ export default function SettingsPage() {
                     variant="outline" 
                     onClick={() => setIsClearModalOpen(false)} 
                     disabled={isClearingHistory}
-                    className="bg-white border-border hover:bg-muted text-foreground text-xs h-9 rounded-none"
+                    className="bg-white border-border hover:bg-muted text-foreground text-xs h-9 rounded-lg"
                   >
                     Cancel
                   </Button>
                   <Button 
                     onClick={handleClearHistory} 
                     disabled={isClearingHistory} 
-                    className="bg-red-600 hover:bg-red-500 text-white text-xs h-9 rounded-none font-semibold"
+                    className="bg-red-600 hover:bg-red-500 text-white text-xs h-9 rounded-lg font-semibold"
                   >
                     {isClearingHistory ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : null}
                     Yes, Clear History

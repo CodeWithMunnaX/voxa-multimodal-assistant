@@ -1,78 +1,62 @@
-"use client";
-
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { Sparkles, ArrowRight, Mic } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, FileText, Mic, Sparkles } from "lucide-react";
 
 export function Hero() {
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden pt-32 pb-20 px-6 bg-background">
-      {/* Background matching Auth Page */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-white/40 z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-transparent z-10" />
-        <motion.img 
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 0.15, scale: 1 }}
-          transition={{ duration: 1.5, ease: "easeOut" }}
-          src="/auth-hero.png" 
-          alt="Voxa AI Background" 
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute w-[500px] h-[500px] rounded-full blur-[120px] pointer-events-none z-10 top-1/4 left-1/4 bg-[#7C5CFF]/15" />
-        <div className="absolute w-[600px] h-[600px] rounded-full blur-[150px] pointer-events-none z-10 bottom-1/4 right-1/4 bg-[#4F8CFF]/15" />
-      </div>
+    <section className="relative px-6 pt-32 pb-20 bg-background border-b border-border">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_1fr]">
+        <div className="space-y-7">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Free and open source · works in English and Hinglish
+          </span>
+          <h1 className="text-4xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">
+            Study and prepare faster with one AI assistant
+          </h1>
+          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
+            Ask questions about your PDFs, get notes and slides on any topic, quiz yourself, and practise job interviews out loud.
+            Your chats and files stay in your own account.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/auth" className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+              Get started free <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/auth?demo=1" className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-card px-5 text-sm font-semibold text-foreground hover:bg-muted">
+              Try the demo account
+            </Link>
+          </div>
+          <p className="text-xs text-muted-foreground">No credit card. The demo account opens a workspace with sample chats, notes and documents.</p>
+        </div>
 
-      <div className="relative z-20 text-center space-y-8 max-w-5xl mx-auto mt-10">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-full glass text-sm font-medium text-foreground shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)]"
-        >
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span>The Future of Intelligence</span>
-        </motion.div>
-
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="text-6xl sm:text-7xl lg:text-8xl font-extrabold tracking-tighter leading-[1.05] drop-shadow-sm text-foreground"
-        >
-          VOXA AI <br className="hidden sm:block"/>
-          <span className="text-gradient">THE ULTIMATE AI AGENT</span>
-        </motion.h1>
-        
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="text-xl sm:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed font-medium"
-        >
-          Your intelligent workspace. Seamlessly blending voice, documents, and learning into one autonomous AI experience.
-        </motion.p>
-        
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="flex flex-col sm:flex-row justify-center items-center gap-4 pt-4"
-        >
-          <Link href="/auth">
-            <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 font-semibold px-8 h-14 rounded-2xl text-lg shadow-[0_8px_24px_-8px_rgba(124,92,255,0.5)] hover:shadow-[0_10px_32px_-8px_rgba(124,92,255,0.6)] transition-all hover-lift group">
-              Start Free
-              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
-          <Link href="#demo">
-            <Button size="lg" variant="outline" className="text-foreground border-border bg-white/70 hover:bg-muted h-14 rounded-2xl text-lg px-8 backdrop-blur-md transition-all hover-lift">
-              Watch Demo
-            </Button>
-          </Link>
-        </motion.div>
+        {/* Product preview built from real UI pieces, not a stock image */}
+        <div className="rounded-xl border border-border bg-card shadow-[0_20px_60px_-30px_rgba(24,24,27,0.35)]">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+            <span className="ml-3 text-xs text-muted-foreground">Chat · Attention Is All You Need.pdf</span>
+          </div>
+          <div className="space-y-4 p-5 text-sm">
+            <div className="ml-auto w-fit max-w-[80%] rounded-lg bg-primary px-3.5 py-2.5 text-primary-foreground">
+              Explain self-attention in simple words
+            </div>
+            <div className="max-w-[90%] space-y-2 rounded-lg border border-border bg-muted/50 px-3.5 py-3 text-foreground">
+              <p>Every word looks at every other word and decides how much it matters for its meaning.</p>
+              <p className="text-muted-foreground">In &ldquo;the bank of the river&rdquo;, <span className="font-medium text-foreground">bank</span> pays most attention to <span className="font-medium text-foreground">river</span>, so the model knows it isn&apos;t a money bank.</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {[
+                { icon: FileText, label: "Make notes" },
+                { icon: Sparkles, label: "Quiz me" },
+                { icon: Mic, label: "Ask by voice" },
+              ].map(({ icon: Icon, label }) => (
+                <div key={label} className="flex items-center gap-2 rounded-md border border-border px-2.5 py-2 text-xs text-muted-foreground">
+                  <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

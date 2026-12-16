@@ -1,4 +1,6 @@
 "use client"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 
 import { useState, useEffect } from "react"
 import { 
@@ -6,6 +8,7 @@ import {
   ChevronRight, Bot, FolderOpen, Sparkles, ExternalLink, Calendar
 } from "lucide-react"
 import { api } from "@/lib/api"
+import { asList, type ApiChat, type ApiDocument, type ApiMessage, type ApiNote } from "@/lib/types"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 
@@ -27,7 +30,7 @@ function formatRelativeTime(dateString: string) {
     if (diffInDays < 30) return `${diffInDays}d ago`;
     
     return date.toLocaleDateString();
-  } catch (e) {
+  } catch {
     return "Recently";
   }
 }
@@ -38,7 +41,7 @@ export interface UnifiedHistoryItem {
   category: "AI Chat" | "Voice Assistant" | "Doc Analyzer" | "AI Notes"
   created_at: string
   detail?: string
-  raw?: any
+  raw?: { messages?: ApiMessage[]; cloudinary_url?: string | null; content?: string }
 }
 
 export default function HistoryPage() {
@@ -48,10 +51,6 @@ export default function HistoryPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("All")
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetchAllHistory()
-  }, [])
-
   const fetchAllHistory = async () => {
     try {
       setIsLoading(true)
@@ -59,9 +58,8 @@ export default function HistoryPage() {
 
       // 1. Fetch AI Chats
       try {
-        const chatsRes = await api.get<any[]>("/chats")
-        const chats = Array.isArray(chatsRes) ? chatsRes : (chatsRes as any)?.data || []
-        chats.forEach((chat: any) => {
+        const chats = asList(await api.get<ApiChat[]>("/chats"))
+        chats.forEach((chat) => {
           const isVoice = chat.title?.toLowerCase().includes("voice") || chat.title?.toLowerCase().includes("interview")
           unifiedList.push({
             id: `chat-${chat.id}`,
@@ -72,30 +70,27 @@ export default function HistoryPage() {
             raw: chat
           })
         })
-      } catch (e) {}
+      } catch {}
 
       // 2. Fetch Uploaded Documents & Image Storage
       try {
-        const docsRes = await api.get<any[]>("/documents")
-        const docs = Array.isArray(docsRes) ? docsRes : (docsRes as any)?.data || []
-        docs.forEach((doc: any) => {
-          const isImage = doc.file_type?.includes("image") || doc.cloudinary_url
+        const docs = asList(await api.get<ApiDocument[]>("/documents"))
+        docs.forEach((doc) => {
           unifiedList.push({
             id: `doc-${doc.id}`,
             title: doc.filename || "Uploaded File",
-            category: isImage ? "Doc Analyzer" : "Doc Analyzer",
+            category: "Doc Analyzer",
             created_at: doc.created_at || new Date().toISOString(),
             detail: doc.cloudinary_url ? "Stored in Cloudinary Storage" : `${(doc.file_size ? (doc.file_size / 1024).toFixed(0) : 0)} KB`,
             raw: doc
           })
         })
-      } catch (e) {}
+      } catch {}
 
       // 3. Fetch Generated Notes & Mindmaps
       try {
-        const notesRes = await api.get<any[]>("/notes")
-        const notes = Array.isArray(notesRes) ? notesRes : (notesRes as any)?.data || []
-        notes.forEach((note: any) => {
+        const notes = asList(await api.get<ApiNote[]>("/notes"))
+        notes.forEach((note) => {
           unifiedList.push({
             id: `note-${note.id}`,
             title: note.title || "Generated Note",
@@ -105,7 +100,7 @@ export default function HistoryPage() {
             raw: note
           })
         })
-      } catch (e) {}
+      } catch {}
 
       // Sort by newest first
       unifiedList.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -117,6 +112,10 @@ export default function HistoryPage() {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    fetchAllHistory()
+  }, [])
 
   const categories = ["All", "AI Chat", "Voice Assistant", "Doc Analyzer", "AI Notes"]
 
@@ -132,9 +131,9 @@ export default function HistoryPage() {
       case "AI Chat":
         return <div className="p-2 bg-secondary text-primary border border-primary/20 flex items-center justify-center"><MessageSquare className="w-4 h-4" /></div>
       case "Voice Assistant":
-        return <div className="p-2 bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center"><Mic className="w-4 h-4" /></div>
+        return <div className="p-2 bg-primary/5 text-primary border border-primary/20 flex items-center justify-center"><Mic className="w-4 h-4" /></div>
       case "Doc Analyzer":
-        return <div className="p-2 bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center"><FileText className="w-4 h-4" /></div>
+        return <div className="p-2 bg-primary/5 text-primary border border-primary/20 flex items-center justify-center"><FileText className="w-4 h-4" /></div>
       case "AI Notes":
         return <div className="p-2 bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center"><StickyNote className="w-4 h-4" /></div>
       default:
@@ -164,7 +163,7 @@ export default function HistoryPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search history across all tools..."
-                className="w-full bg-white border-input text-foreground placeholder:text-muted-foreground pl-10 rounded-none focus-visible:ring-primary/30 shadow-sm text-xs h-10"
+                className="w-full bg-white border-input text-foreground placeholder:text-muted-foreground pl-10 rounded-lg focus-visible:ring-primary/30 shadow-sm text-xs h-10"
               />
             </div>
           </div>
@@ -178,9 +177,9 @@ export default function HistoryPage() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 text-xs font-semibold rounded-none border transition-all flex items-center gap-2 whitespace-nowrap ${
+                  className={`px-4 py-2 text-xs font-semibold rounded-lg border transition-all flex items-center gap-2 whitespace-nowrap ${
                     isActive 
-                      ? 'bg-primary border-primary text-primary-foreground shadow-[0_4px_24px_-8px_rgba(124,92,255,0.45)]' 
+                      ? 'bg-primary border-primary text-primary-foreground shadow-[0_4px_24px_-8px_rgba(79,70,229,0.45)]' 
                       : 'bg-white border-border text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
@@ -194,7 +193,7 @@ export default function HistoryPage() {
           </div>
 
           {/* Main Unified History Area */}
-          <div className="bg-card border border-border rounded-none p-6 shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)] min-h-[450px] flex flex-col">
+          <div className="bg-card border border-border rounded-lg p-6 shadow-[0_4px_24px_-8px_rgba(79,70,229,0.15)] min-h-[450px] flex flex-col">
             
             {isLoading ? (
               <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground py-16">
@@ -203,7 +202,7 @@ export default function HistoryPage() {
               </div>
             ) : filteredItems.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
-                <div className="h-16 w-16 rounded-none bg-secondary border border-border flex items-center justify-center mb-4">
+                <div className="h-16 w-16 rounded-lg bg-secondary border border-border flex items-center justify-center mb-4">
                   <FolderOpen className="h-8 w-8 text-primary/70" />
                 </div>
                 <h2 className="text-lg font-bold text-foreground mb-1">No activity records found</h2>
@@ -226,7 +225,7 @@ export default function HistoryPage() {
                       <div 
                         key={item.id}
                         onClick={() => setExpandedId(isExpanded ? null : item.id)}
-                        className={`group flex flex-col p-4 bg-white hover:bg-muted/60 border transition-all cursor-pointer rounded-none ${
+                        className={`group flex flex-col p-4 bg-white hover:bg-muted/60 border transition-all cursor-pointer rounded-lg ${
                           isExpanded 
                             ? 'border-primary/50 ring-1 ring-primary/20 shadow-sm' 
                             : 'border-border hover:border-primary/30'
@@ -275,14 +274,14 @@ export default function HistoryPage() {
                                 {item.raw.messages.length === 0 ? (
                                   <p className="text-muted-foreground italic">No message details stored for this session.</p>
                                 ) : (
-                                  item.raw.messages.map((msg: any, idx: number) => {
+                                  item.raw.messages.map((msg, idx) => {
                                     if (msg.content?.includes("INSTRUCTION:") || msg.content?.includes("DOCUMENT CONTEXT:")) return null
                                     return (
                                       <div key={idx} className={`flex gap-2.5 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
-                                        <div className={`w-6 h-6 rounded-none flex items-center justify-center shrink-0 text-[10px] font-bold ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"}`}>
+                                        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-bold ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"}`}>
                                           {msg.role === "user" ? "U" : <Bot className="w-3.5 h-3.5" />}
                                         </div>
-                                        <div className={`p-3 rounded-none max-w-[85%] whitespace-pre-wrap ${msg.role === "user" ? "bg-secondary border border-primary/20 text-foreground" : "bg-muted border border-border text-foreground"}`}>
+                                        <div className={`p-3 rounded-lg max-w-[85%] whitespace-pre-wrap ${msg.role === "user" ? "bg-secondary border border-primary/20 text-foreground" : "bg-muted border border-border text-foreground"}`}>
                                           {msg.content}
                                         </div>
                                       </div>
@@ -309,7 +308,9 @@ export default function HistoryPage() {
 
                             {/* HTML Content for Notes */}
                             {item.raw.content && (
-                              <div className="p-4 bg-white border border-border text-foreground max-h-[300px] overflow-y-auto prose max-w-none text-xs leading-relaxed" dangerouslySetInnerHTML={{ __html: item.raw.content }} />
+                              <div className="p-4 bg-card border border-border text-foreground max-h-[300px] overflow-y-auto prose prose-sm max-w-none leading-relaxed">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.raw.content}</ReactMarkdown>
+                              </div>
                             )}
 
                           </div>

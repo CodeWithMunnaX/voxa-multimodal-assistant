@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import mammoth from "mammoth";
+import PDFParser from "pdf2json";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,16 +12,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 });
     }
 
+    // ~10 MB file limit (base64 is about 4/3 of the file size)
+    if (typeof fileData !== "string" || fileData.length > 14_000_000) {
+      return NextResponse.json({ success: false, error: "Please upload a file of 10 MB or less." }, { status: 413 });
+    }
+
     const buffer = Buffer.from(fileData, 'base64');
     let extractedText = "";
 
     if (fileName.endsWith(".pdf")) {
-      const PDFParser = require("pdf2json");
-      const pdfParser = new PDFParser(null, 1);
+      const pdfParser = new PDFParser(null, true);
       
-      extractedText = await new Promise((resolve, reject) => {
-        pdfParser.on("pdfParser_dataError", (errData: any) => reject(errData.parserError));
-        pdfParser.on("pdfParser_dataReady", (pdfData: any) => {
+      extractedText = await new Promise<string>((resolve, reject) => {
+        pdfParser.on("pdfParser_dataError", (err) => reject(err instanceof Error ? err : err.parserError));
+        pdfParser.on("pdfParser_dataReady", () => {
           resolve(pdfParser.getRawTextContent());
         });
         pdfParser.parseBuffer(buffer);
@@ -39,8 +44,8 @@ export async function POST(req: NextRequest) {
 
     // If text is too long (e.g. > 15,000 chars), truncate it to avoid hitting token limits
     // in our basic AI implementation to save API tokens and prevent errors.
-    if (extractedText.length > 5000) {
-      extractedText = extractedText.substring(0, 5000) + "\n... [Document truncated to save API limits. Please ask specific questions about the beginning of the document or upload a smaller file.]";
+    if (extractedText.length > 20000) {
+      extractedText = extractedText.substring(0, 20000) + "\n... [Only the first part of this long document is used.]";
     }
 
     if (!extractedText) {
@@ -48,9 +53,10 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, text: extractedText });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Document parsing error:", error);
     const msg = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ success: false, error: "Failed to parse document: " + msg }, { status: 500 });
+    console.error("Document parsing failed:", msg);
+    return NextResponse.json({ success: false, error: "This file could not be read. Try a different PDF, DOCX or TXT file." }, { status: 500 });
   }
 }

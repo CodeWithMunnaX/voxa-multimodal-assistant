@@ -11,13 +11,13 @@ const GithubIcon = ({ className }: { className?: string }) => (
 export function Footer() {
   return (
     <footer className="relative border-t border-border bg-white/60 pt-20 pb-10 overflow-hidden">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[1px] bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
       
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           <div className="space-y-6">
             <Link href="/" className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#7C5CFF] to-[#4F8CFF] flex items-center justify-center text-white">
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#4F46E5] to-[#4F46E5] flex items-center justify-center text-white">
                 <Mic className="h-4 w-4" />
               </div>
               <span className="font-bold text-xl tracking-tight text-foreground">
@@ -41,7 +41,6 @@ export function Footer() {
               <li><Link href="/chat/voice" className="hover:text-primary transition-colors">Voice Assistant</Link></li>
               <li><Link href="/chat/docs" className="hover:text-primary transition-colors">Document Analyzer</Link></li>
               <li><Link href="/chat/tutor" className="hover:text-primary transition-colors">AI Tutor</Link></li>
-              <li><Link href="/#pricing" className="hover:text-primary transition-colors">Pricing</Link></li>
             </ul>
           </div>
 

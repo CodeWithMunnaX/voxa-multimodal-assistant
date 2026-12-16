@@ -20,6 +20,11 @@ from app.models import (
     VoiceSession, AITutorSession, Analytics,
 )
 
+from app.core.config import DEMO_EMAIL
+
+# Public demo login, shown on the sign-in page (not a secret)
+DEMO_PASSWORD = "Demo@1234"
+
 NOW = datetime.now(timezone.utc)
 
 
@@ -216,13 +221,25 @@ async def seed(email: str, password: str, name: str) -> None:
     print(f"Seeded {email}: {len(FOLDERS)} folders, {len(CHATS)} chats ({message_count} messages), "
           f"{len(NOTES)} notes, {len(DOCUMENTS)} documents, {len(NOTIFICATIONS)} notifications, "
           f"{len(TUTOR_TOPICS)} tutor sessions, {len(VOICE_SESSIONS)} voice sessions")
+
+
+async def ensure_demo_account() -> None:
+    """Create the public demo workspace on first start, so 'Try demo account' always works."""
+    async with AsyncSessionLocal() as db:
+        exists = (await db.execute(select(User.id).where(User.email == DEMO_EMAIL))).first()
+    if not exists:
+        await seed(DEMO_EMAIL, DEMO_PASSWORD, "Demo User")
+
+
+async def _main(args) -> None:
+    await seed(args.email.strip().lower(), args.password, args.name)
     await engine.dispose()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Seed a Voxa AI demo account")
-    parser.add_argument("--email", default="demo@codewithmunnax.com")
-    parser.add_argument("--password", default="Demo@1234")
+    parser.add_argument("--email", default=DEMO_EMAIL)
+    parser.add_argument("--password", default=DEMO_PASSWORD)
     parser.add_argument("--name", default="Demo User")
     args = parser.parse_args()
-    asyncio.run(seed(args.email.strip().lower(), args.password, args.name))
+    asyncio.run(_main(args))

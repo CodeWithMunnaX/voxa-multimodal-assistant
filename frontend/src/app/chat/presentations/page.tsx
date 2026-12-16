@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Presentation, Sparkles, Wand2, MonitorPlay, ChevronLeft, ChevronRight, LayoutTemplate, Download, Loader2, Check, LayoutDashboard, Zap } from "lucide-react"
+import { MonitorPlay, ChevronLeft, ChevronRight, Download, Loader2, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
@@ -46,7 +46,7 @@ export default function PresentationsPage() {
 
     setIsGenerating(true);
     try {
-      const res: any = await api.post("/presentations/generate", {
+      const data = await api.post<{ slides: Slide[] }>("/presentations/generate", {
         prompt,
         theme: selectedTheme,
         style: selectedStyle,
@@ -54,7 +54,6 @@ export default function PresentationsPage() {
         slide_count: slideCount
       });
       
-      const data = (res as any).data || res;
       if (data && data.slides && data.slides.length > 0) {
         setSlides(data.slides);
         setCurrentSlide(1);
@@ -86,7 +85,7 @@ export default function PresentationsPage() {
             </div>
             
             <div className="flex gap-2">
-              <Button className="bg-orange-600 hover:bg-orange-500 text-white rounded-none">
+              <Button className="bg-orange-600 hover:bg-orange-500 text-white rounded-lg">
                 <Download className="h-4 w-4 mr-2" /> Export to PPTX
               </Button>
             </div>
@@ -95,7 +94,7 @@ export default function PresentationsPage() {
           <div className="flex flex-col gap-6">
             
             {/* Main Presentation View */}
-            <div className={`w-full aspect-[16/9] rounded-none overflow-hidden relative shadow-[0_8px_32px_-12px_rgba(124,92,255,0.25)] transition-all duration-500
+            <div className={`w-full aspect-[16/9] rounded-lg overflow-hidden relative shadow-[0_8px_32px_-12px_rgba(79,70,229,0.25)] transition-all duration-500
               ${selectedStyle === 'Border Design' ? 'border-4 border-transparent bg-[#FFFDF2] bg-[url(/border-design.png)] bg-[length:100%_100%] bg-center bg-no-repeat text-amber-950' : 'border border-border'}
               ${selectedStyle === 'Full Design' ? 'bg-[url(/full-design.png)] bg-cover bg-center bg-no-repeat text-white' : ''}`}>
               
@@ -128,16 +127,16 @@ export default function PresentationsPage() {
               
               {/* Slide Controls Overlay */}
               {!isGenerating && slides.length > 1 && (
-                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-none border border-border shadow-md">
-                  <Button size="icon" variant="ghost" className="h-8 w-8 text-foreground hover:bg-muted rounded-none" onClick={() => setCurrentSlide(Math.max(1, currentSlide - 1))}>
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-lg border border-border shadow-md">
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-foreground hover:bg-muted rounded-lg" onClick={() => setCurrentSlide(Math.max(1, currentSlide - 1))}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
                   <span className="text-sm font-medium text-muted-foreground min-w-[60px] text-center">Slide {currentSlide}/{slides.length}</span>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 text-foreground hover:bg-muted rounded-none" onClick={() => setCurrentSlide(Math.min(slides.length, currentSlide + 1))}>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-foreground hover:bg-muted rounded-lg" onClick={() => setCurrentSlide(Math.min(slides.length, currentSlide + 1))}>
                     <ChevronRight className="h-5 w-5" />
                   </Button>
                   <div className="w-px h-4 bg-border mx-1"></div>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-600 hover:bg-muted rounded-none">
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-orange-600 hover:bg-muted rounded-lg">
                     <MonitorPlay className="h-4 w-4" />
                   </Button>
                 </div>
@@ -145,7 +144,7 @@ export default function PresentationsPage() {
             </div>
 
             {/* Config & Prompt Area */}
-            <div className="bg-card border border-border rounded-none p-6 shadow-sm space-y-6">
+            <div className="bg-card border border-border rounded-lg p-6 shadow-sm space-y-6">
               
               {/* Configuration Panel */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pb-6 border-b border-border">
@@ -159,7 +158,7 @@ export default function PresentationsPage() {
                       <button
                         key={theme.id}
                         onClick={() => setSelectedTheme(theme.id)}
-                        className={`relative h-10 w-10 shrink-0 rounded-none transition-all ${theme.color} border-2 ${selectedTheme === theme.id ? 'border-primary ring-2 ring-primary/20 scale-110 shadow-md' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                        className={`relative h-10 w-10 shrink-0 rounded-lg transition-all ${theme.color} border-2 ${selectedTheme === theme.id ? 'border-primary ring-2 ring-primary/20 scale-110 shadow-md' : 'border-transparent opacity-70 hover:opacity-100'}`}
                         title={theme.name}
                       >
                         {selectedTheme === theme.id && <Check className="absolute inset-0 m-auto h-5 w-5 text-white drop-shadow-md" />}
@@ -178,7 +177,7 @@ export default function PresentationsPage() {
                       <button
                         key={style}
                         onClick={() => setSelectedStyle(style)}
-                        className={`px-4 py-2 rounded-none text-sm font-medium transition-all ${selectedStyle === style ? 'bg-orange-50 text-orange-600 border border-orange-200' : 'bg-muted text-muted-foreground border border-transparent hover:bg-secondary hover:text-foreground'}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${selectedStyle === style ? 'bg-orange-50 text-orange-600 border border-orange-200' : 'bg-muted text-muted-foreground border border-transparent hover:bg-secondary hover:text-foreground'}`}
                       >
                         {style}
                       </button>
@@ -196,7 +195,7 @@ export default function PresentationsPage() {
                       <button
                         key={effect}
                         onClick={() => setSelectedEffect(effect)}
-                        className={`px-4 py-2 rounded-none text-sm font-medium transition-all ${selectedEffect === effect ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-muted text-muted-foreground border border-transparent hover:bg-secondary hover:text-foreground'}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${selectedEffect === effect ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-muted text-muted-foreground border border-transparent hover:bg-secondary hover:text-foreground'}`}
                       >
                         {effect}
                       </button>
@@ -209,7 +208,7 @@ export default function PresentationsPage() {
                   <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                     Number of Slides
                   </h3>
-                  <div className="flex items-center gap-4 bg-muted border border-border rounded-none px-4 py-2 w-max">
+                  <div className="flex items-center gap-4 bg-muted border border-border rounded-lg px-4 py-2 w-max">
                     <input 
                       type="range" 
                       min="3" 
@@ -225,7 +224,7 @@ export default function PresentationsPage() {
 
               {/* Prompt Input */}
               <div className="flex gap-4">
-                <div className="bg-white border border-input rounded-none p-1 flex-1 flex items-center relative">
+                <div className="bg-white border border-input rounded-lg p-1 flex-1 flex items-center relative">
                   <Input 
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
@@ -238,7 +237,7 @@ export default function PresentationsPage() {
                 <Button 
                   onClick={handleGenerate}
                   disabled={isGenerating}
-                  className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-none px-8 h-14 font-bold shadow-md shadow-orange-500/20 flex gap-2 items-center shrink-0 disabled:opacity-50"
+                  className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-lg px-8 h-14 font-bold shadow-md shadow-orange-500/20 flex gap-2 items-center shrink-0 disabled:opacity-50"
                 >
                   {isGenerating ? <Loader2 className="h-5 w-5 animate-spin" /> : null} 
                   {isGenerating ? "Generating..." : "Generate Deck"}

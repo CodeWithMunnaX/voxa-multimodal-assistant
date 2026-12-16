@@ -1,3 +1,5 @@
+from pydantic import ConfigDict
+from pydantic import Field, field_validator
 from pydantic import BaseModel
 from typing import Optional
 
@@ -14,8 +16,7 @@ class SettingResponse(BaseModel):
     auto_save_chat: bool
     default_upload_folder: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class SettingUpdate(BaseModel):
     theme: Optional[str] = None
@@ -29,12 +30,19 @@ class SettingUpdate(BaseModel):
     default_upload_folder: Optional[str] = None
 
 class ProfileUpdate(BaseModel):
-    name: Optional[str] = None
-    avatar_url: Optional[str] = None
+    name: Optional[str] = Field(default=None, max_length=100)
+    avatar_url: Optional[str] = Field(default=None, max_length=512)
+
+    @field_validator("avatar_url")
+    @classmethod
+    def https_only(cls, v: Optional[str]) -> Optional[str]:
+        if v and not v.startswith("https://"):
+            raise ValueError("Picture link must start with https://")
+        return v
 
 class PasswordChangeRequest(BaseModel):
-    current_password: str
-    new_password: str
+    current_password: str = Field(max_length=72)
+    new_password: str = Field(min_length=8, max_length=72)
 
 class UserProfileResponse(BaseModel):
     id: str
@@ -43,5 +51,4 @@ class UserProfileResponse(BaseModel):
     role: str
     avatar_url: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

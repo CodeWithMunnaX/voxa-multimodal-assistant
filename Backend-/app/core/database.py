@@ -27,9 +27,9 @@ def to_asyncpg_url(url: str) -> tuple[str, dict]:
     return clean, connect_args
 
 
-db_url, connect_args = to_asyncpg_url(settings.DATABASE_URL or "sqlite+aiosqlite:///:memory:")
+db_url, connect_args = to_asyncpg_url(settings.DATABASE_URL or "sqlite+aiosqlite:///./voxa.db")
 
-engine_kwargs = {"echo": settings.ENVIRONMENT == "development", "connect_args": connect_args}
+engine_kwargs = {"echo": False, "connect_args": connect_args}
 if not db_url.startswith("sqlite"):
     engine_kwargs.update(pool_size=5, max_overflow=5, pool_pre_ping=True, pool_recycle=300)
 

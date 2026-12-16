@@ -2,14 +2,23 @@
 
 import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { FileText, UploadCloud, File, Send, FilePlus, Bot, Sparkles, Loader2, BrainCircuit, CheckCircle2, XCircle, Infinity as InfinityIcon } from "lucide-react"
+import { FileText, UploadCloud, File, Send, FilePlus, Loader2, BrainCircuit, CheckCircle2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { api } from "@/lib/api"
+import { api, errorMessage } from "@/lib/api"
 import { toast } from "sonner"
+import { asList, type ApiChat, type ApiDocument } from "@/lib/types"
+
+interface DocItem {
+  name: string
+  size: string
+  date: string
+  id?: string
+  chat_id?: string | null
+}
 
 export default function DocAnalyzerPage() {
-  const [documents, setDocuments] = useState<Array<{name: string, size: string, date: string, id?: string, chat_id?: string}>>([])
+  const [documents, setDocuments] = useState<DocItem[]>([])
   
   // Chat State
   const [chatId, setChatId] = useState<string | null>(null)
@@ -28,18 +37,15 @@ export default function DocAnalyzerPage() {
   useEffect(() => {
     const fetchDocuments = async () => {
       try {
-        const res = await api.get<any[]>("/documents");
-        const data = Array.isArray(res) ? res : (res as any).data;
-        if (data && Array.isArray(data)) {
-          const formatted = data.map((doc: any) => ({
-            name: doc.filename,
-            size: doc.file_size ? `${(doc.file_size / 1024).toFixed(0)} KB` : 'Unknown',
-            date: new Date(doc.created_at).toLocaleDateString(),
-            chat_id: doc.chat_id,
-            id: doc.id
-          }));
-          setDocuments(formatted);
-        }
+        const data = asList(await api.get<ApiDocument[]>("/documents"));
+        const formatted = data.map((doc) => ({
+          name: doc.filename,
+          size: doc.file_size ? `${(doc.file_size / 1024).toFixed(0)} KB` : 'Unknown',
+          date: new Date(doc.created_at).toLocaleDateString(),
+          chat_id: doc.chat_id,
+          id: doc.id
+        }));
+        setDocuments(formatted);
       } catch (e) {
         console.error("Failed to load documents", e);
       }
@@ -111,19 +117,18 @@ export default function DocAnalyzerPage() {
       toast.success("Document analyzed and ready!");
 
       try {
-        const saveRes = await api.post<any>("/documents", {
+        const savedDoc = await api.post<ApiDocument>("/documents", {
           filename: file.name,
           file_size: file.size,
           chat_id: newChatId,
           extracted_text: extractedText
         });
-        const savedDoc = saveRes.filename ? saveRes : saveRes.data;
         setDocuments(prev => {
           const newDocs = [...prev];
           if(newDocs.length > 0 && newDocs[0].name === file.name) {
             newDocs[0] = {
               name: savedDoc.filename,
-              size: `${(savedDoc.file_size / 1024).toFixed(0)} KB`,
+              size: `${((savedDoc.file_size ?? file.size) / 1024).toFixed(0)} KB`,
               date: "Just now",
               chat_id: savedDoc.chat_id,
               id: savedDoc.id
@@ -134,8 +139,8 @@ export default function DocAnalyzerPage() {
       } catch (err) {
         console.error("Failed to save document record", err);
       }
-    } catch (error: any) {
-      toast.error(error.message || "Failed to process document");
+    } catch (error) {
+      toast.error(errorMessage(error, "Failed to process document"));
       setDocuments(prev => prev.filter(d => d.name !== file.name)); // Revert
     } finally {
       setIsUploading(false);
@@ -143,7 +148,7 @@ export default function DocAnalyzerPage() {
     }
   }
 
-  const handleLoadDocumentChat = async (doc: any) => {
+  const handleLoadDocumentChat = async (doc: DocItem) => {
     if (!doc.chat_id || isTyping || isUploading) return;
     
     setChatId(doc.chat_id);
@@ -154,13 +159,12 @@ export default function DocAnalyzerPage() {
     setIsTyping(true);
     
     try {
-      const chatRes = await api.get<{data: any}>(`/chats/${doc.chat_id}`);
-      if (chatRes.data && chatRes.data.messages) {
-        setMessages(chatRes.data.messages.map((m: any) => ({
-          role: m.role,
-          content: m.content
-        })));
-      }
+      const chat = await api.get<ApiChat>(`/chats/${doc.chat_id}`);
+      // The first message carries the hidden document prompt, so skip it
+      setMessages((chat.messages ?? [])
+        .filter((m) => m.role === "user" || m.role === "assistant")
+        .filter((m) => !m.content.includes("DOCUMENT CONTEXT:") && !m.content.includes("INSTRUCTION:"))
+        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content })));
       
       setDocuments(prev => {
         const filtered = prev.filter(d => d.id !== doc.id);
@@ -185,7 +189,7 @@ export default function DocAnalyzerPage() {
     try {
       const res = await api.post<{content: string}>(`/chats/${chatId}/messages`, { message: userMsg });
       setMessages(prev => [...prev, { role: "assistant", content: res.content }]);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to send message");
       setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
     } finally {
@@ -213,7 +217,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
       const res = await api.post<{content: string}>(`/chats/${chatId}/messages`, { message: prompt });
       
       // Clean up potential markdown formatting
-      let cleanJson = res.content.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const cleanJson = res.content.replace(/```json/gi, '').replace(/```/g, '').trim();
       const parsedQuiz = JSON.parse(cleanJson);
       
       if (Array.isArray(parsedQuiz) && parsedQuiz.length > 0) {
@@ -248,8 +252,8 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center shadow-sm">
-                <FileText className="h-6 w-6 text-blue-600" />
+              <div className="h-12 w-12 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center shadow-sm">
+                <FileText className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <h1 className="text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
@@ -263,7 +267,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
               <Button 
                 onClick={generateQuiz} 
                 disabled={isGeneratingQuiz || isUploading || isTyping}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none shadow-[0_4px_24px_-8px_rgba(124,92,255,0.45)] transition-all flex items-center gap-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg shadow-[0_4px_24px_-8px_rgba(79,70,229,0.45)] transition-all flex items-center gap-2"
               >
                 {isGeneratingQuiz ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
                 Generate Quiz
@@ -276,7 +280,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
             <div className="lg:col-span-1 space-y-6">
               {/* Upload Zone */}
               <label 
-                className={`bg-card border-2 border-dashed ${isUploading ? 'border-blue-400' : 'border-input hover:border-blue-400'} rounded-none p-10 flex flex-col items-center justify-center text-center transition-all cursor-pointer group relative overflow-hidden shadow-sm`}
+                className={`bg-card border-2 border-dashed ${isUploading ? 'border-primary/40' : 'border-input hover:border-primary/40'} rounded-lg p-10 flex flex-col items-center justify-center text-center transition-all cursor-pointer group relative overflow-hidden shadow-sm`}
               >
                 <input 
                   type="file" 
@@ -285,15 +289,15 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                   onChange={handleFileUpload}
                   disabled={isUploading}
                 />
-                <div className="absolute inset-0 bg-blue-50/60 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 
                 {isUploading ? (
-                  <div className="h-16 w-16 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center mb-4 shadow-sm">
-                    <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
+                  <div className="h-16 w-16 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center mb-4 shadow-sm">
+                    <Loader2 className="h-8 w-8 text-primary animate-spin" />
                   </div>
                 ) : (
-                  <div className="h-16 w-16 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-sm">
-                    <UploadCloud className="h-8 w-8 text-blue-600" />
+                  <div className="h-16 w-16 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                    <UploadCloud className="h-8 w-8 text-primary" />
                   </div>
                 )}
                 
@@ -301,26 +305,26 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                   {isUploading ? "Analyzing..." : "Upload a Document"}
                 </h3>
                 <p className="text-sm text-muted-foreground mb-6">Drag and drop or click to browse. Supports PDF, DOCX, TXT.</p>
-                <Button variant="secondary" disabled={isUploading} className="bg-blue-600 hover:bg-blue-500 text-white rounded-none px-8 pointer-events-none">
+                <Button variant="secondary" disabled={isUploading} className="bg-primary hover:bg-primary text-white rounded-lg px-8 pointer-events-none">
                   {isUploading ? "Processing" : "Browse Files"}
                 </Button>
               </label>
 
               {/* Recent Documents */}
-              <div className="bg-card border border-border rounded-none p-6 shadow-sm">
+              <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
                 <h3 className="text-lg font-bold text-foreground mb-4">Recent Documents</h3>
                 <div className="space-y-3">
                   {documents.length === 0 ? (
-                    <div className="text-center p-6 rounded-none border border-dashed border-input">
+                    <div className="text-center p-6 rounded-lg border border-dashed border-input">
                       <p className="text-sm text-muted-foreground">No documents uploaded yet.</p>
                     </div>
                   ) : (
                     documents.map((doc, i) => (
-                      <div key={i} onClick={() => handleLoadDocumentChat(doc)} className={`flex items-center justify-between p-3 rounded-none border transition-all cursor-pointer ${i === 0 ? 'bg-blue-50 border-blue-200' : 'bg-muted border-transparent hover:border-border hover:bg-secondary'}`}>
+                      <div key={i} onClick={() => handleLoadDocumentChat(doc)} className={`flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer ${i === 0 ? 'bg-primary/5 border-primary/20' : 'bg-muted border-transparent hover:border-border hover:bg-secondary'}`}>
                         <div className="flex items-center gap-3 overflow-hidden">
-                          <File className={`h-8 w-8 shrink-0 p-1.5 rounded-none ${i === 0 ? 'text-blue-600 bg-blue-100' : 'text-muted-foreground bg-white border border-border'}`} />
+                          <File className={`h-8 w-8 shrink-0 p-1.5 rounded-lg ${i === 0 ? 'text-primary bg-primary/10' : 'text-muted-foreground bg-white border border-border'}`} />
                           <div className="overflow-hidden">
-                            <p className={`text-sm font-medium truncate ${i === 0 ? 'text-blue-900' : 'text-foreground'}`}>{doc.name}</p>
+                            <p className={`text-sm font-medium truncate ${i === 0 ? 'text-foreground' : 'text-foreground'}`}>{doc.name}</p>
                             <p className="text-xs text-muted-foreground">{doc.size} • {doc.date}</p>
                           </div>
                         </div>
@@ -332,11 +336,11 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
             </div>
 
             {/* Right Column: AI Chat & Quiz */}
-            <div className="lg:col-span-2 flex flex-col h-[600px] bg-card border border-border rounded-none overflow-hidden shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)] relative">
+            <div className="lg:col-span-2 flex flex-col h-[600px] bg-card border border-border rounded-lg overflow-hidden shadow-[0_4px_24px_-8px_rgba(79,70,229,0.15)] relative">
               {/* Overlay if no doc selected */}
               {!chatId && !isUploading && (
                 <div className="absolute inset-0 z-20 bg-white/85 backdrop-blur-sm flex flex-col items-center justify-center">
-                  <div className="h-20 w-20 rounded-none bg-secondary border border-border flex items-center justify-center mb-4 shadow-sm">
+                  <div className="h-20 w-20 rounded-lg bg-secondary border border-border flex items-center justify-center mb-4 shadow-sm">
                     <FilePlus className="h-10 w-10 text-primary/70" />
                   </div>
                   <h2 className="text-xl font-semibold text-foreground mb-2">No Document Selected</h2>
@@ -365,7 +369,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                     
                     <div className="flex-1 overflow-y-auto p-6 space-y-8">
                       {quizScore !== null && (
-                        <div className={`p-6 rounded-none border flex flex-col items-center justify-center text-center ${quizScore >= quiz.length / 2 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-amber-50 border-amber-100 text-amber-700'}`}>
+                        <div className={`p-6 rounded-lg border flex flex-col items-center justify-center text-center ${quizScore >= quiz.length / 2 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-amber-50 border-amber-100 text-amber-700'}`}>
                           <h2 className="text-3xl font-bold mb-2">Score: {quizScore} / {quiz.length}</h2>
                           <p className="text-foreground/80">
                             {quizScore === quiz.length ? "Perfect score! You really know your stuff." : 
@@ -376,7 +380,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                       )}
 
                       {quiz.map((q, qIndex) => (
-                        <div key={qIndex} className="bg-white border border-border rounded-none p-5 shadow-sm">
+                        <div key={qIndex} className="bg-white border border-border rounded-lg p-5 shadow-sm">
                           <p className="font-medium text-lg mb-4">{qIndex + 1}. {q.question}</p>
                           <div className="space-y-2">
                             {q.options.map((opt, oIndex) => {
@@ -417,7 +421,7 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                         <Button 
                           onClick={submitQuiz}
                           disabled={Object.keys(userAnswers).length !== quiz.length}
-                          className="w-full h-12 text-lg font-bold bg-gradient-to-r from-[#7C5CFF] to-[#4F8CFF] hover:opacity-90 text-white"
+                          className="w-full h-12 text-lg font-bold bg-gradient-to-r from-[#4F46E5] to-[#4F46E5] hover:opacity-90 text-white"
                         >
                           Submit Answers
                         </Button>
@@ -434,8 +438,8 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                   <span className="font-semibold text-foreground">AI Analyst {documents.length > 0 ? `(${documents[0].name})` : ""}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {isUploading && <span className="text-xs text-blue-600 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin"/> Processing...</span>}
-                  <div className="text-xs text-muted-foreground bg-white border border-border px-3 py-1 rounded-none">
+                  {isUploading && <span className="text-xs text-primary flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin"/> Processing...</span>}
+                  <div className="text-xs text-muted-foreground bg-white border border-border px-3 py-1 rounded-lg">
                     {chatId ? "Connected" : "Waiting"}
                   </div>
                 </div>
@@ -451,10 +455,10 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                 
                 {messages.map((msg, i) => (
                   <div key={i} className={`flex gap-4 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
-                    <div className={`h-8 w-8 rounded-none flex items-center justify-center shrink-0 ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-blue-50 border border-blue-100"}`}>
+                    <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-primary/5 border border-primary/20"}`}>
                       {msg.role === "user" ? <span className="text-xs font-bold">U</span> : <span className="text-base leading-none">🥨</span>}
                     </div>
-                    <div className={`border rounded-none p-4 max-w-[80%] whitespace-pre-wrap ${msg.role === "user" ? "bg-primary border-primary rounded-tr-none text-primary-foreground" : "bg-muted border-border rounded-tl-none text-foreground"}`}>
+                    <div className={`border rounded-lg p-4 max-w-[80%] whitespace-pre-wrap ${msg.role === "user" ? "bg-primary border-primary rounded-tr-none text-primary-foreground" : "bg-muted border-border rounded-tl-none text-foreground"}`}>
                       <p className="text-sm">{msg.content}</p>
                     </div>
                   </div>
@@ -462,10 +466,10 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                 
                 {isTyping && (
                   <div className="flex gap-4">
-                    <div className="h-8 w-8 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                    <div className="h-8 w-8 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-center shrink-0">
                       <span className="text-base leading-none">🥨</span>
                     </div>
-                    <div className="bg-muted border border-border rounded-none rounded-tl-none p-4 w-20 flex items-center justify-center">
+                    <div className="bg-muted border border-border rounded-lg rounded-tl-none p-4 w-20 flex items-center justify-center">
                       <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />
                     </div>
                   </div>
@@ -480,13 +484,13 @@ Return ONLY valid JSON in this EXACT format. Do not use markdown blocks like \`\
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={chatId ? "Ask a question about the document..." : "Upload a document first..."}
                     disabled={!chatId || isTyping}
-                    className="w-full bg-white border-input text-foreground placeholder:text-muted-foreground h-12 pl-4 pr-12 rounded-none focus-visible:ring-blue-500/50 disabled:opacity-50"
+                    className="w-full bg-white border-input text-foreground placeholder:text-muted-foreground h-12 pl-4 pr-12 rounded-lg focus-visible:ring-primary/50 disabled:opacity-50"
                   />
                   <Button 
                     type="submit" 
                     size="icon" 
                     disabled={!chatId || !input.trim() || isTyping}
-                    className="absolute right-1.5 top-1.5 h-9 w-9 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-300 text-white rounded-none transition-colors"
+                    className="absolute right-1.5 top-1.5 h-9 w-9 bg-primary hover:bg-primary disabled:bg-neutral-300 text-white rounded-lg transition-colors"
                   >
                     <Send className="h-4 w-4" />
                   </Button>
