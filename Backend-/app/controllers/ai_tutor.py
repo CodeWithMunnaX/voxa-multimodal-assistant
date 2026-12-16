@@ -7,14 +7,15 @@ from app.core.deps import get_current_user
 from app.models.user import User
 from app.models.ai_tutor_session import AITutorSession
 from app.services.ai import ai_service
+from app.services.json_output import parse_json_object
 from app.core.limiter import limiter
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import Literal, Optional
 from datetime import datetime
 
 class TutorRequest(BaseModel):
-    topic: str
-    context: Optional[str] = None
+    topic: str = Field(min_length=2, max_length=300)
+    context: Optional[str] = Field(default=None, max_length=4000)
 
 class TutorResponse(BaseModel):
     id: str
@@ -59,3 +60,40 @@ async def create_tutor_session(
             explanation=explanation
         )
     )
+
+
+class QuizRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=200)
+    level: Literal["Easy", "Medium", "Hard"] = "Medium"
+    count: int = Field(default=5, ge=3, le=10)
+
+
+class QuizQuestion(BaseModel):
+    question: str
+    options: list[str] = Field(min_length=4, max_length=4)
+    answer_index: int = Field(ge=0, le=3)
+    explanation: str
+
+
+@router.post("/quiz")
+@limiter.limit("10/minute")
+async def make_quiz(request: Request, req: QuizRequest, current_user: User = Depends(get_current_user)):
+    """Multiple-choice questions with the right answer and a one-line reason for each."""
+    system_prompt = (
+        f"You write {req.level.lower()} multiple-choice quiz questions for students. Make exactly {req.count} questions on the user's topic. "
+        "Each has 4 options and exactly one correct option; mix up which position is correct. "
+        'Return one JSON object: {"questions": [{"question": "...", "options": ["...","...","...","..."], "answer_index": 0, "explanation": "one sentence why"}]}'
+    )
+    raw = await ai_service.generate_response(req.topic, system_prompt=system_prompt, json_mode=True)
+    questions = []
+    try:
+        for item in parse_json_object(raw).get("questions", []):
+            try:
+                questions.append(QuizQuestion.model_validate(item))
+            except Exception:
+                continue
+    except Exception:
+        pass
+    if len(questions) < 3:
+        raise HTTPException(status_code=503, detail="The AI could not make a quiz right now. Please try again.")
+    return {"success": True, "data": {"topic": req.topic, "level": req.level, "questions": [q.model_dump() for q in questions[: req.count]]}}

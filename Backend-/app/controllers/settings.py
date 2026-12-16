@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import delete
 from app.core.database import get_db
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, forbid_demo
 from app.core.security import verify_password, get_password_hash
 from app.models.user import User
 from app.models.setting import Setting
@@ -63,6 +63,7 @@ async def update_user_profile(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    forbid_demo(current_user, "change its name or picture")
     if profile_in.name is not None:
         current_user.name = profile_in.name
     if profile_in.avatar_url is not None:
@@ -78,6 +79,7 @@ async def change_password(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    forbid_demo(current_user, "change its password")
     if not verify_password(pwd_in.current_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -93,6 +95,7 @@ async def clear_chat_history(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    forbid_demo(current_user, "clear its chat history")
     # Fetch all chats for user
     chats_query = select(Chat).where(Chat.user_id == current_user.id)
     chats_result = await db.execute(chats_query)

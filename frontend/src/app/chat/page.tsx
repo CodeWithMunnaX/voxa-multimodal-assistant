@@ -1,33 +1,36 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { motion, Variants } from "framer-motion"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { 
-  Bell, Search, Sun, Moon, MessageSquare, Mic, 
-  GraduationCap, FileText, Image as ImageIcon, 
-  BarChart, Clock, Zap, ArrowRight, Activity
+import dynamic from "next/dynamic"
+import {
+  ArrowUpRight, FileText, GraduationCap, ListChecks, MessageSquare, Mic,
+  Presentation, StickyNote, Upload, Users,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import dynamic from "next/dynamic"
 import { useAuthStore } from "@/store/authStore"
-
+import { api } from "@/lib/api"
+import { asList, type ApiChat, type ApiDocument, type ApiNote, type UsageDay } from "@/lib/types"
 
 const UsageChart = dynamic(() => import("@/components/UsageChart"), {
   ssr: false,
-  loading: () => <div className="w-full h-full animate-pulse bg-muted rounded-none"></div>
+  loading: () => <div className="h-full w-full animate-pulse rounded-md bg-muted" />,
 })
-import { api } from "@/lib/api"
-import { SidebarTrigger } from "@/components/ui/sidebar"
 
-const featureCards = [
-  { title: "AI Chat", desc: "Interact with advanced AI models", icon: MessageSquare, color: "bg-indigo-500", link: "/chat/ai-chat" },
-  { title: "Voice Assistant", desc: "Speak directly to your AI", icon: Mic, color: "bg-purple-500", link: "/chat/voice" },
-  { title: "Image Studio", desc: "Generate & store visual assets", icon: ImageIcon, color: "bg-fuchsia-500", link: "/chat/images" },
-  { title: "Doc Analyzer", desc: "Extract insights from PDFs", icon: FileText, color: "bg-blue-500", link: "/chat/docs" },
-  { title: "AI Tutor", desc: "Personalized learning sessions", icon: GraduationCap, color: "bg-green-500", link: "/chat/tutor" },
+const tools = [
+  { title: "AI Chat", desc: "Ask anything, get answers with code and tables", icon: MessageSquare, href: "/chat/ai-chat" },
+  { title: "Doc Analyzer", desc: "Upload a PDF or DOCX and ask questions about it", icon: FileText, href: "/chat/docs" },
+  { title: "AI Tutor", desc: "Step by step lessons at your level", icon: GraduationCap, href: "/chat/tutor" },
+  { title: "Quiz Me", desc: "Multiple choice questions with explanations", icon: ListChecks, href: "/chat/quiz" },
+  { title: "AI Notes", desc: "Clean study notes and mind maps", icon: StickyNote, href: "/chat/notes" },
+  { title: "Presentations", desc: "Slide outlines from a single prompt", icon: Presentation, href: "/chat/presentations" },
+  { title: "Mock Interview", desc: "Practise out loud and get a score", icon: Users, href: "/chat/interview" },
+  { title: "Voice Assistant", desc: "Talk to Voxa hands free", icon: Mic, href: "/chat/voice" },
 ]
+
+type Activity = { title: string; date: string; kind: "chat" | "doc" | "note"; href: string }
+
+const activityIcon = { chat: MessageSquare, doc: FileText, note: StickyNote }
 
 function timeAgo(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
@@ -39,216 +42,163 @@ function timeAgo(iso: string): string {
   return days === 1 ? "Yesterday" : `${days} days ago`
 }
 
-const containerVariants: Variants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 }
-  }
-}
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+function greeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 12) return "Good morning"
+  if (hour < 17) return "Good afternoon"
+  return "Good evening"
 }
 
 export default function DashboardPage() {
   const { user } = useAuthStore()
-  const displayUsername = user?.name || user?.email?.split('@')[0] || "Guest"
-  const [usageData, setUsageData] = useState([
-    { name: 'Mon', queries: 0, storage: 0 },
-    { name: 'Tue', queries: 0, storage: 0 },
-    { name: 'Wed', queries: 0, storage: 0 },
-    { name: 'Thu', queries: 0, storage: 0 },
-    { name: 'Fri', queries: 0, storage: 0 },
-    { name: 'Sat', queries: 0, storage: 0 },
-    { name: 'Sun', queries: 0, storage: 0 },
-  ])
-  const [activity, setActivity] = useState<{ title: string; date: string; kind: "chat" | "doc" }[]>([])
+  const firstName = (user?.name || user?.email?.split("@")[0] || "there").split(" ")[0]
+
+  const [counts, setCounts] = useState<{ chats: number; docs: number; notes: number } | null>(null)
+  const [activity, setActivity] = useState<Activity[]>([])
+  const [usage, setUsage] = useState<UsageDay[]>([])
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    // Recent activity from the user's latest chats and analyzed documents
-    const fetchActivity = async () => {
-      try {
-        const [chats, docs]: any[] = await Promise.all([
-          api.get("/chats").catch(() => []),
-          api.get("/documents").catch(() => []),
-        ])
-        const items = [
-          ...(Array.isArray(chats) ? chats : []).map((c: any) => ({ title: `Chat: ${c.title || "Untitled"}`, date: c.created_at, kind: "chat" as const })),
-          ...(Array.isArray(docs) ? docs : []).map((d: any) => ({ title: `Analyzed '${d.filename}'`, date: d.created_at, kind: "doc" as const })),
+    const load = async () => {
+      const [chats, docs, notes, usageDays] = await Promise.all([
+        api.get<ApiChat[]>("/chats").then(asList).catch(() => [] as ApiChat[]),
+        api.get<ApiDocument[]>("/documents").then(asList).catch(() => [] as ApiDocument[]),
+        api.get<ApiNote[]>("/notes").then(asList).catch(() => [] as ApiNote[]),
+        api.get<UsageDay[]>("/analytics/usage").catch(() => [] as UsageDay[]),
+      ])
+      setCounts({ chats: chats.length, docs: docs.length, notes: notes.length })
+      setUsage(Array.isArray(usageDays) ? usageDays : [])
+      setActivity(
+        [
+          ...chats.map((c): Activity => ({ title: c.title || "Untitled chat", date: c.created_at, kind: "chat", href: "/chat/history" })),
+          ...docs.map((d): Activity => ({ title: d.filename, date: d.created_at, kind: "doc", href: "/chat/docs" })),
+          ...notes.map((n): Activity => ({ title: n.title, date: n.created_at, kind: "note", href: "/chat/history" })),
         ]
-          .filter((i) => i.date)
+          .filter((a) => a.date)
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-          .slice(0, 4)
-        setActivity(items)
-      } catch (error) {
-        console.error("Failed to fetch recent activity", error)
-      }
+          .slice(0, 6),
+      )
+      setLoaded(true)
     }
-    fetchActivity()
+    load()
   }, [])
 
-  useEffect(() => {
-    // Fetch dynamic usage data
-    const fetchUsage = async () => {
-      try {
-        const res: any = await api.get("/analytics/usage")
-        if (res && res.length > 0) {
-          setUsageData(res)
-        }
-      } catch (error) {
-        console.error("Failed to fetch usage data", error)
-      }
-    }
-    
-    fetchUsage()
-  }, [])
+  const weekQuestions = usage.reduce((sum, d) => sum + (d.queries || 0), 0)
+  const stats = [
+    { label: "Chats", value: counts?.chats },
+    { label: "Documents", value: counts?.docs },
+    { label: "Notes", value: counts?.notes },
+    { label: "Questions this week", value: loaded ? weekQuestions : undefined },
+  ]
 
   return (
-    <div className="flex flex-col min-h-full bg-transparent text-foreground font-sans relative">
-      <main className="flex-1 p-8 pb-20 relative z-10">
-        <motion.div 
-          className="max-w-7xl mx-auto space-y-10"
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-        >
-          
-          {/* Hero Section */}
-          <motion.div variants={itemVariants} className="relative overflow-hidden rounded-none bg-card border border-border shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)] p-10 flex flex-col justify-end min-h-[280px]">
-            <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[#7C5CFF]/15 rounded-full blur-[100px] pointer-events-none transform translate-x-1/3 -translate-y-1/3" />
-            <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-[#4F8CFF]/15 rounded-full blur-[100px] pointer-events-none transform -translate-x-1/4 translate-y-1/4" />
-            
-            <div className="relative z-10 max-w-2xl">
-              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-8">
-                Hi, <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#7C5CFF] to-[#4F8CFF]">{displayUsername}</span>
-              </h1>
-              <div className="flex gap-4">
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-11 px-6 font-semibold shadow-sm group">
-                  <Zap className="mr-2 h-4 w-4 text-primary-foreground" />
-                  Quick Action
-                </Button>
-                <Button variant="outline" className="rounded-none h-11 px-6 border-border bg-card hover:bg-muted text-foreground font-medium">
-                  View Analytics
-                </Button>
-              </div>
-            </div>
-          </motion.div>
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {greeting()}, {firstName}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">Pick up where you left off, or start something new.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" render={<Link href="/chat/docs" />} nativeButton={false}>
+            <Upload data-icon="inline-start" /> Upload a PDF
+          </Button>
+          <Button render={<Link href="/chat/ai-chat" />} nativeButton={false}>
+            <MessageSquare data-icon="inline-start" /> New chat
+          </Button>
+        </div>
+      </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            {/* Left Column: Features */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                  AI Applications
-                </h2>
-                <Button variant="link" className="text-primary p-0 h-auto font-medium">View all</Button>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {featureCards.map((card, idx) => (
-                  <Link href={card.link} key={idx}>
-                    <motion.div 
-                      variants={itemVariants}
-                      whileHover={{ scale: 1.03, y: -5 }}
-                      className="group p-5 rounded-none bg-card border border-border shadow-sm hover:border-primary/40 hover:shadow-[0_4px_24px_-8px_rgba(124,92,255,0.25)] transition-all cursor-pointer h-full relative overflow-hidden"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-br from-secondary to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                      <div className={`relative h-10 w-10 rounded-none ${card.color} flex items-center justify-center shadow-lg mb-4 text-white`}>
-                        <card.icon className="h-5 w-5" />
-                      </div>
-                      <h3 className="relative font-semibold text-foreground mb-1">{card.title}</h3>
-                      <p className="relative text-xs text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </motion.div>
-                  </Link>
-                ))}
-              </div>
-
-              {/* Chart Section */}
-              <motion.div variants={itemVariants} className="mt-8 pt-8 border-t border-border">
-                <h2 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
-                  Usage Overview
-                </h2>
-                <div className="h-[300px] w-full bg-card border border-border rounded-none p-6 shadow-sm">
-                  <UsageChart data={usageData} />
-                </div>
-              </motion.div>
-            </div>
-
-            {/* Right Column: Widgets */}
-            <div className="space-y-6">
-              
-              {/* Recent Activity */}
-              <motion.div variants={itemVariants} className="bg-card border border-border rounded-none p-6 shadow-sm">
-                <h2 className="text-lg font-bold text-foreground mb-6 flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-muted-foreground" /> Recent Activity
-                </h2>
-                <div className="space-y-5">
-                  {activity.length === 0 && (
-                    <p className="text-sm text-muted-foreground">No activity yet. Start a chat or upload a document.</p>
-                  )}
-                  {activity.map((item) => ({
-                    title: item.title,
-                    time: timeAgo(item.date),
-                    icon: item.kind === "doc" ? FileText : MessageSquare,
-                    color: item.kind === "doc" ? "text-blue-600" : "text-indigo-600",
-                    bg: item.kind === "doc" ? "bg-blue-500/10" : "bg-indigo-500/10",
-                  })).map((activity, idx) => (
-                    <div key={idx} className="flex items-start gap-4 group cursor-pointer">
-                      <div className={`h-10 w-10 rounded-none ${activity.bg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}>
-                        <activity.icon className={`h-4 w-4 ${activity.color}`} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{activity.title}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{activity.time}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <Link href="/chat/history">
-                  <Button variant="ghost" className="w-full mt-6 text-xs text-muted-foreground hover:text-foreground hover:bg-muted border border-border rounded-none">View all history</Button>
-                </Link>
-              </motion.div>
-
-              {/* Quick Access */}
-              <motion.div variants={itemVariants} className="bg-gradient-to-br from-[#7C5CFF] to-[#4F8CFF] border border-primary/30 rounded-none p-6 relative overflow-hidden shadow-[0_4px_24px_-8px_rgba(124,92,255,0.35)]">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-[40px] pointer-events-none" />
-                <h2 className="text-lg font-bold text-white mb-2">Upgrade to Pro</h2>
-                <p className="text-sm text-white/85 mb-6 max-w-[200px]">Unlock GPT-4, DALL-E 3, and unlimited API usage.</p>
-                <Button className="w-full bg-white text-[#4c2fd6] hover:bg-white/90 rounded-none font-bold shadow-sm">
-                  Upgrade Now
-                </Button>
-              </motion.div>
-
-            </div>
+      {/* Stats */}
+      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-xl border bg-card p-4">
+            <p className="text-xs font-medium text-muted-foreground">{s.label}</p>
+            {s.value === undefined ? (
+              <div className="mt-2 h-7 w-10 animate-pulse rounded bg-muted" />
+            ) : (
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{s.value}</p>
+            )}
           </div>
-        </motion.div>
-      </main>
-    </div>
-  )
-}
+        ))}
+      </div>
 
-function SparklesIcon(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-      <path d="M5 3v4" />
-      <path d="M19 17v4" />
-      <path d="M3 5h4" />
-      <path d="M17 19h4" />
-    </svg>
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Tools */}
+        <section className="lg:col-span-2">
+          <h2 className="text-sm font-semibold">Tools</h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {tools.map((t) => (
+              <Link
+                key={t.href}
+                href={t.href}
+                className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.03] focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <t.icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-sm font-medium">
+                    {t.title}
+                    <ArrowUpRight className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{t.desc}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Right column */}
+        <div className="space-y-8">
+          <section>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Recent activity</h2>
+              <Link href="/chat/history" className="text-xs font-medium text-primary hover:underline">
+                View all
+              </Link>
+            </div>
+            <div className="mt-3 rounded-xl border bg-card">
+              {!loaded && (
+                <div className="space-y-3 p-4">
+                  {[0, 1, 2].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-muted" />)}
+                </div>
+              )}
+              {loaded && activity.length === 0 && (
+                <p className="p-4 text-sm text-muted-foreground">Nothing yet. Start a chat or upload a document.</p>
+              )}
+              <ul className="divide-y">
+                {activity.map((a, i) => {
+                  const Icon = activityIcon[a.kind]
+                  return (
+                    <li key={i}>
+                      <Link href={a.href} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/60">
+                        <Icon className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm">{a.title}</span>
+                          <span className="block text-xs text-muted-foreground">{timeAgo(a.date)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold">Questions asked, last 7 days</h2>
+            <div className="mt-3 h-52 rounded-xl border bg-card p-4">
+              <UsageChart data={usage} />
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
   )
 }

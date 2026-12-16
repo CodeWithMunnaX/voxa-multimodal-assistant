@@ -1,10 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import { StickyNote, Sparkles, FilePlus, Search, PenTool, Share2, AlignLeft, CheckSquare, List, Type, MoreVertical, BrainCircuit, Loader2, BookOpen, Library } from "lucide-react"
+import { Search, CheckSquare, BrainCircuit, Loader2, BookOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
+
+interface NoteResult {
+  success: boolean
+  content: string
+  error?: string
+}
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import { Download } from "lucide-react"
 
 export default function NotesPage() {
   const [activeNoteContent, setActiveNoteContent] = useState<string>("")
@@ -33,7 +42,7 @@ export default function NotesPage() {
     if (!topic) return;
     setIsGenerating(true);
     try {
-      const res: any = await api.post("/notes/generate", { subject, topic });
+      const res = await api.post<NoteResult>("/notes/generate", { subject, topic });
       if (res.success) {
         setGeneratedTopicTitle(`${subject}: ${topic}`);
         setActiveSubject(subject);
@@ -54,7 +63,7 @@ export default function NotesPage() {
     if (!activeSubject || !activeTopic) return;
     setIsGeneratingMindMap(true);
     try {
-      const res: any = await api.post("/notes/generate-mindmap", { subject: activeSubject, topic: activeTopic });
+      const res = await api.post<NoteResult>("/notes/generate-mindmap", { subject: activeSubject, topic: activeTopic });
       if (res.success) {
         setActiveNoteContent(prev => prev + "\n" + res.content);
       } else {
@@ -89,7 +98,7 @@ export default function NotesPage() {
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 min-h-0">
             
             {/* Left Sidebar: Subjects List */}
-            <div className="lg:col-span-1 bg-card border border-border rounded-none overflow-hidden flex flex-col shadow-sm">
+            <div className="lg:col-span-1 bg-card border border-border rounded-lg overflow-hidden flex flex-col shadow-sm">
               <div className="p-5 border-b border-border bg-muted/50">
                 <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
                   Subjects
@@ -112,13 +121,13 @@ export default function NotesPage() {
                   <div 
                     key={sub} 
                     onClick={() => setSubject(sub)}
-                    className={`p-3.5 rounded-none cursor-pointer transition-all border flex items-center gap-3 ${
+                    className={`p-3.5 rounded-lg cursor-pointer transition-all border flex items-center gap-3 ${
                       subject === sub 
-                        ? 'bg-secondary border-primary/30 shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)]' 
+                        ? 'bg-secondary border-primary/30 shadow-[0_4px_24px_-8px_rgba(79,70,229,0.15)]' 
                         : 'border-transparent hover:bg-muted'
                     }`}
                   >
-                    <div className={`p-2 rounded-none ${subject === sub ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                    <div className={`p-2 rounded-lg ${subject === sub ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>
                       <BookOpen className="h-4 w-4" />
                     </div>
                     <div className={`text-sm font-semibold ${subject === sub ? 'text-primary' : 'text-foreground'}`}>
@@ -133,7 +142,7 @@ export default function NotesPage() {
             <div className="lg:col-span-3 flex gap-6 min-h-0">
               
               {/* Note Editor */}
-              <div className="flex-1 bg-card border border-border rounded-none overflow-hidden shadow-sm flex flex-col">
+              <div className="flex-1 bg-card border border-border rounded-lg overflow-hidden shadow-sm flex flex-col">
                 
                 {/* Topic Input Area */}
                 <div className="p-5 border-b border-border bg-muted/50 flex flex-col sm:flex-row gap-4 items-end">
@@ -152,7 +161,7 @@ export default function NotesPage() {
                     />
                   </div>
                   <Button 
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-11 px-6 font-semibold transition-all w-full sm:w-auto shrink-0"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg h-11 px-6 font-semibold transition-all w-full sm:w-auto shrink-0"
                     onClick={handleGenerateNote}
                     disabled={isGenerating || !topic.trim()}
                   >
@@ -170,12 +179,29 @@ export default function NotesPage() {
                   )}
                   
                   {activeNoteContent ? (
-                    <div 
-                      className="text-foreground space-y-4 outline-none text-sm leading-relaxed prose max-w-none prose-headings:text-foreground prose-p:text-foreground/90 prose-li:text-foreground/90 prose-h2:text-foreground prose-h3:text-foreground prose-strong:text-primary prose-ul:list-disc prose-ol:list-decimal" 
-                      contentEditable 
-                      suppressContentEditableWarning
-                      dangerouslySetInnerHTML={{ __html: activeNoteContent }}
-                    />
+                    <div>
+                      <div className="mb-4 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const blob = new Blob([`# ${generatedTopicTitle}\n\n${activeNoteContent}`], { type: "text/markdown" })
+                            const url = URL.createObjectURL(blob)
+                            const a = document.createElement("a")
+                            a.href = url
+                            a.download = `${(generatedTopicTitle || "notes").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.md`
+                            a.click()
+                            URL.revokeObjectURL(url)
+                          }}
+                          className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Download notes
+                        </button>
+                      </div>
+                      {/* Markdown is rendered as React elements, so AI output can never run scripts */}
+                      <div className="prose prose-sm max-w-none text-foreground prose-headings:text-foreground prose-strong:text-foreground">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{activeNoteContent}</ReactMarkdown>
+                      </div>
+                    </div>
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-4">
                       <p className="text-lg font-medium text-foreground">No notes generated yet</p>
@@ -187,7 +213,7 @@ export default function NotesPage() {
 
               {/* AI Insights Panel */}
               {activeNoteContent && (
-                <div className="w-72 bg-gradient-to-b from-secondary to-card border border-primary/20 rounded-none p-5 flex flex-col shadow-[0_4px_24px_-8px_rgba(124,92,255,0.15)] transition-all">
+                <div className="w-72 bg-gradient-to-b from-secondary to-card border border-primary/20 rounded-lg p-5 flex flex-col shadow-[0_4px_24px_-8px_rgba(79,70,229,0.15)] transition-all">
                   <div className="flex items-center gap-2 mb-6">
                     <BrainCircuit className="h-5 w-5 text-primary" />
                     <h3 className="font-semibold text-foreground">AI Insights</h3>
@@ -196,7 +222,7 @@ export default function NotesPage() {
                   <div className="space-y-5 flex-1 overflow-y-auto pr-1">
                     <div>
                       <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Summary</h4>
-                      <p className="text-xs text-foreground/90 leading-relaxed p-3 bg-card rounded-none border border-border">
+                      <p className="text-xs text-foreground/90 leading-relaxed p-3 bg-card rounded-lg border border-border">
                         These notes cover {generatedTopicTitle}. Review the key concepts and formulas to master this topic.
                       </p>
                     </div>
@@ -204,11 +230,11 @@ export default function NotesPage() {
                     <div>
                       <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Study Tips</h4>
                       <div className="space-y-2">
-                        <div className="flex gap-2 items-start p-3 bg-card rounded-none border border-border">
+                        <div className="flex gap-2 items-start p-3 bg-card rounded-lg border border-border">
                           <CheckSquare className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                           <span className="text-xs text-foreground/90">Create flashcards for main terms</span>
                         </div>
-                        <div className="flex gap-2 items-start p-3 bg-card rounded-none border border-border">
+                        <div className="flex gap-2 items-start p-3 bg-card rounded-lg border border-border">
                           <CheckSquare className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                           <span className="text-xs text-foreground/90">Practice with sample problems</span>
                         </div>
@@ -217,7 +243,7 @@ export default function NotesPage() {
                   </div>
 
                   <Button 
-                    className="w-full mt-4 bg-secondary hover:bg-primary/15 text-primary border border-primary/30 rounded-none text-xs"
+                    className="w-full mt-4 bg-secondary hover:bg-primary/15 text-primary border border-primary/30 rounded-lg text-xs"
                     onClick={handleGenerateMindMap}
                     disabled={isGeneratingMindMap}
                   >

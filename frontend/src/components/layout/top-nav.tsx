@@ -2,10 +2,9 @@
 
 import * as React from "react"
 import { useState, useEffect, useRef } from "react"
-import { Search, Bell, CheckCheck, Trash2, Loader2, Sparkles, CheckCircle2 } from "lucide-react"
+import { Search, Bell, CheckCheck, Trash2, Loader2, CheckCircle2 } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { api } from "@/lib/api"
-import { Button } from "@/components/ui/button"
 
 interface NotificationItem {
   id: string
@@ -20,10 +19,6 @@ export function TopNav() {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    fetchNotifications()
-  }, [])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -48,6 +43,10 @@ export function TopNav() {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    fetchNotifications()
+  }, [])
 
   const markAllRead = async () => {
     try {
@@ -78,7 +77,7 @@ export function TopNav() {
       <div className="w-full flex-1">
         <div className="relative max-w-md hidden md:block">
           <Search className="absolute left-3 top-2.5 h-4 w-4 dark:text-neutral-500 text-muted-foreground" />
-          <div className="flex h-9 w-full items-center rounded-none border dark:border-neutral-800 border-neutral-200 dark:bg-neutral-900/60 bg-neutral-100/60 px-9 py-2 text-xs dark:text-neutral-400 text-neutral-600 cursor-pointer group dark:hover:border-neutral-700 hover:border-neutral-300 transition-colors">
+          <div className="flex h-9 w-full items-center rounded-lg border dark:border-neutral-800 border-neutral-200 dark:bg-neutral-900/60 bg-neutral-100/60 px-9 py-2 text-xs dark:text-neutral-400 text-neutral-600 cursor-pointer group dark:hover:border-neutral-700 hover:border-neutral-300 transition-colors">
             Search commands or files...
             <kbd className="pointer-events-none absolute right-2 top-2 hidden h-5 select-none items-center gap-1 border dark:border-neutral-800 border-neutral-200 dark:bg-neutral-950 bg-white px-1.5 font-mono text-[10px] dark:text-neutral-400 text-neutral-600 sm:flex">
               ⌘K
@@ -92,7 +91,7 @@ export function TopNav() {
         {/* Notification Bell Button */}
         <button 
           onClick={() => setIsOpen(!isOpen)}
-          className="relative p-2 rounded-none hover:bg-muted transition-colors text-muted-foreground hover:text-foreground border border-transparent hover:border-border"
+          className="relative p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground border border-transparent hover:border-border"
           title="Notifications"
         >
           <Bell className="h-4 w-4" />
@@ -105,7 +104,7 @@ export function TopNav() {
 
         {/* Notification Popover Menu */}
         {isOpen && (
-          <div className="absolute right-0 top-12 w-80 sm:w-96 bg-card border border-border shadow-[0_8px_32px_-8px_rgba(124,92,255,0.2)] rounded-none overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="absolute right-0 top-12 w-80 sm:w-96 bg-card border border-border shadow-[0_8px_32px_-8px_rgba(79,70,229,0.2)] rounded-lg overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/60">
               <div className="flex items-center gap-2">
                 <Bell className="w-4 h-4 text-primary" />

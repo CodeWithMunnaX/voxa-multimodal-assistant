@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 import logging
 
@@ -16,8 +16,8 @@ router = APIRouter(prefix="/api/notes", tags=["Notes"])
 logger = logging.getLogger(__name__)
 
 class GenerateNoteRequest(BaseModel):
-    subject: str
-    topic: str
+    subject: str = Field(max_length=200)
+    topic: str = Field(max_length=300)
 
 @router.post("/generate")
 @limiter.limit("10/minute")
@@ -48,22 +48,21 @@ async def generate_note(
             }
 
         system_prompt = (
-            f"You are an expert educator in {data.subject}. Your task is to create detailed, well-structured notes on the topic: '{data.topic}'. "
-            "IMPORTANT: Your response MUST be valid HTML. Use standard HTML tags like <h1>, <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <em> to format the content. "
-            "Do not include HTML boilerplate (like <html>, <head>, <body>), just output the inner content that can be safely injected into a div. "
-            "Ensure the notes are comprehensive, engaging, and highly informative."
+            f"You are an expert teacher of {data.subject}. Write clear study notes on '{data.topic}' in Markdown: "
+            "a short intro, ## sections with bullet points, one worked example, and a 'Key points to remember' list at the end. "
+            "Use simple words a student can revise from."
         )
 
         user_message = f"Please generate notes for the topic '{data.topic}' in the context of {data.subject}."
         
         # Call AI service
-        generated_html = await ai_service.generate_response(
+        generated_md = await ai_service.generate_response(
             user_message=user_message,
             system_prompt=system_prompt
         )
 
         # Save to cache/history
-        new_note = Note(user_id=current_user.id, title=title, content=generated_html)
+        new_note = Note(user_id=current_user.id, title=title, content=generated_md)
         db.add(new_note)
         await db.commit()
 
@@ -71,17 +70,19 @@ async def generate_note(
             "success": True,
             "subject": data.subject,
             "topic": data.topic,
-            "content": generated_html,
+            "content": generated_md,
             "cached": False
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating notes: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to generate notes")
 
 class GenerateMindMapRequest(BaseModel):
-    subject: str
-    topic: str
+    subject: str = Field(max_length=200)
+    topic: str = Field(max_length=300)
 
 @router.post("/generate-mindmap")
 @limiter.limit("5/minute")
@@ -110,41 +111,33 @@ async def generate_mindmap(
             }
 
         system_prompt = (
-            f"You are an expert educator in {data.subject}. Your task is to create a structured mind map for the topic: '{data.topic}'. "
-            "IMPORTANT: Your response MUST be valid HTML. Use a nested unordered list <ul> and <li> to represent the hierarchy of the mind map. "
-            "Start with the main topic as the root, then branch out to main concepts, and then sub-concepts. "
-            "Do not include HTML boilerplate, just output the <ul> structure. Make it detailed but concise."
+            f"You make mind maps for {data.subject}. Return only a nested Markdown bullet list for '{data.topic}': "
+            "the topic as the single top bullet, 4-6 main branches under it, and 2-4 short sub-points under each branch."
         )
 
-        user_message = f"Please generate a hierarchical mind map (using nested HTML lists) for the topic '{data.topic}' in the context of {data.subject}."
+        user_message = f"Please make a mind map for the topic '{data.topic}' in the context of {data.subject}."
         
         # Call AI service
-        generated_html = await ai_service.generate_response(
+        generated_md = await ai_service.generate_response(
             user_message=user_message,
             system_prompt=system_prompt
         )
 
-        # Wrap in a visually distinct container for the frontend
-        mindmap_html = f"""
-        <div class="mt-8 p-6 bg-indigo-900/20 border border-indigo-500/30 rounded-2xl">
-            <h2 class="text-xl font-bold text-indigo-400 mb-4 flex items-center gap-2">Mind Map: {data.topic}</h2>
-            <div class="prose prose-invert prose-indigo max-w-none">
-                {generated_html}
-            </div>
-        </div>
-        """
+        mindmap_md = f"## Mind map: {data.topic}\n\n{generated_md}"
 
         # Save to cache/history
-        new_note = Note(user_id=current_user.id, title=title, content=mindmap_html)
+        new_note = Note(user_id=current_user.id, title=title, content=mindmap_md)
         db.add(new_note)
         await db.commit()
 
         return {
             "success": True,
-            "content": mindmap_html,
+            "content": mindmap_md,
             "cached": False
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating mindmap: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to generate mindmap")

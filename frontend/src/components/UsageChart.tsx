@@ -1,29 +1,29 @@
 "use client"
-import React from 'react'
-import { 
-  XAxis, YAxis, CartesianGrid, 
-  Tooltip, ResponsiveContainer, Area, AreaChart 
-} from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import type { UsageDay } from "@/lib/types"
 
-export default function UsageChart({ data }: { data: any[] }) {
+// Questions asked per day over the last 7 days (one series, so no legend)
+export default function UsageChart({ data }: { data: UsageDay[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-        <defs>
-          <linearGradient id="colorQueries" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#7C5CFF" stopOpacity={0.3}/>
-            <stop offset="95%" stopColor="#7C5CFF" stopOpacity={0}/>
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e6e3f0" vertical={false} />
-        <XAxis dataKey="name" stroke="#6b6880" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} dy={10} />
-        <YAxis stroke="#6b6880" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
-        <Tooltip 
-          contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e6e3f0', borderRadius: '12px', color: '#1e1b2e', boxShadow: '0 4px 16px -6px rgba(124,92,255,0.25)' }}
-          itemStyle={{ color: '#5b3fe0' }}
+      <BarChart data={data} margin={{ top: 8, right: 4, left: -24, bottom: 0 }} barCategoryGap="28%">
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="name" stroke="var(--muted-foreground)" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} dy={6} />
+        <YAxis allowDecimals={false} stroke="var(--muted-foreground)" axisLine={false} tickLine={false} tick={{ fontSize: 12 }} />
+        <Tooltip
+          cursor={{ fill: "var(--muted)", opacity: 0.6 }}
+          formatter={(value) => [value, "Questions"]}
+          contentStyle={{
+            backgroundColor: "var(--popover)",
+            borderColor: "var(--border)",
+            borderRadius: 8,
+            color: "var(--popover-foreground)",
+            fontSize: 12,
+          }}
+          labelStyle={{ color: "var(--muted-foreground)" }}
         />
-        <Area type="monotone" dataKey="queries" stroke="#7C5CFF" strokeWidth={3} fillOpacity={1} fill="url(#colorQueries)" />
-      </AreaChart>
+        <Bar dataKey="queries" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+      </BarChart>
     </ResponsiveContainer>
   )
 }

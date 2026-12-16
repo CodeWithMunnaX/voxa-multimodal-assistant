@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { FolderOpen, FileText, Image as ImageIcon, File, Download, Loader2, Calendar, HardDrive, UploadCloud, ExternalLink } from "lucide-react"
-import { api } from "@/lib/api"
+import { FolderOpen, FileText, Image as ImageIcon, File, Download, Loader2, UploadCloud, ExternalLink } from "lucide-react"
+import { asList } from "@/lib/types"
+import { api, errorMessage } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 
@@ -24,24 +25,21 @@ export default function MyFilesPage() {
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    fetchDocuments()
-  }, [])
-
   const fetchDocuments = async () => {
     try {
       setIsLoading(true)
-      const res = await api.get<any[]>("/documents")
-      const data = Array.isArray(res) ? res : (res as any).data
-      if (data && Array.isArray(data)) {
-        setDocuments(data)
-      }
+      const data = asList(await api.get<Document[]>("/documents"))
+      setDocuments(data)
     } catch (e) {
       // Silently handle fetch errors on mount to prevent Next.js red overlay on backend restart
     } finally {
       setIsLoading(false)
     }
   }
+
+  useEffect(() => {
+    fetchDocuments()
+  }, [])
 
   const handleUploadClick = () => {
     fileInputRef.current?.click()
@@ -60,43 +58,19 @@ export default function MyFilesPage() {
     const toastId = toast.loading("Uploading and storing image...")
 
     try {
-      // 1. Convert file to Base64
-      const fileData = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = reject
-        reader.readAsDataURL(file)
-      })
-
-      // 2. Upload to Cloudinary via Next.js API route
-      const uploadRes = await fetch('/next-api/upload-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
-          fileData: fileData
-        })
-      })
-
-      const uploadJson = await uploadRes.json()
-
-      if (!uploadRes.ok || !uploadJson.success) {
-        throw new Error(uploadJson.error || "Failed to upload image")
-      }
-
-      const imageUrl = uploadJson.url
+      // 1. Upload through our API (signed in, images only, 5 MB max)
+      const form = new FormData()
+      form.append("file", file)
+      const { url: imageUrl } = await api.upload<{ url: string }>("/media/upload", form)
 
       // 3. Save document record in Python backend database
-      const saveRes = await api.post<any>("/documents", {
+      const savedDoc = await api.post<Document>("/documents", {
         filename: file.name,
         file_type: file.type || "image/png",
         file_size: file.size,
         cloudinary_url: imageUrl
       })
 
-      const savedDoc = (saveRes && saveRes.data) ? saveRes.data : saveRes
 
       if (savedDoc && (savedDoc.id || savedDoc.filename)) {
         setDocuments(prev => [savedDoc, ...prev.filter(d => d.id !== savedDoc.id)])
@@ -105,8 +79,8 @@ export default function MyFilesPage() {
       toast.success("Image stored successfully!", { id: toastId })
       await fetchDocuments()
       
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to store image.", { id: toastId })
+    } catch (error) {
+      toast.error(errorMessage(error, "Failed to store image."), { id: toastId })
     } finally {
       setIsUploading(false)
       if (fileInputRef.current) {
@@ -117,9 +91,9 @@ export default function MyFilesPage() {
 
   const getFileIcon = (fileType: string | null) => {
     if (!fileType) return <File className="h-4 w-4 text-muted-foreground" />
-    if (fileType.includes("image")) return <ImageIcon className="h-4 w-4 text-fuchsia-500" />
+    if (fileType.includes("image")) return <ImageIcon className="h-4 w-4 text-primary" />
     if (fileType.includes("pdf")) return <FileText className="h-4 w-4 text-red-500" />
-    if (fileType.includes("word") || fileType.includes("document")) return <FileText className="h-4 w-4 text-blue-500" />
+    if (fileType.includes("word") || fileType.includes("document")) return <FileText className="h-4 w-4 text-primary" />
     return <File className="h-4 w-4 text-muted-foreground" />
   }
 
@@ -169,7 +143,7 @@ export default function MyFilesPage() {
               <Button 
                 onClick={handleUploadClick}
                 disabled={isUploading}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-none h-10 px-5 text-sm font-semibold transition-all"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg h-10 px-5 text-sm font-semibold transition-all"
               >
                 {isUploading ? (
                   <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...</>
@@ -193,7 +167,7 @@ export default function MyFilesPage() {
                 </span>
               </div>
 
-              <div className="bg-card border border-border rounded-none overflow-hidden shadow-sm flex-1 min-h-[400px]">
+              <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm flex-1 min-h-[400px]">
                 {isLoading ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                     <Loader2 className="w-6 h-6 animate-spin mb-3 text-primary" />
@@ -257,7 +231,7 @@ export default function MyFilesPage() {
                 </span>
               </div>
 
-              <div className="bg-card border border-border rounded-none overflow-hidden shadow-sm p-4 flex-1 min-h-[400px]">
+              <div className="bg-card border border-border rounded-lg overflow-hidden shadow-sm p-4 flex-1 min-h-[400px]">
                 {isLoading ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                     <Loader2 className="w-6 h-6 animate-spin mb-3 text-emerald-600" />
@@ -272,7 +246,7 @@ export default function MyFilesPage() {
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto max-h-[600px] pr-1">
                     {imageDocs.map((img) => (
-                      <div key={img.id} className="group bg-card border border-border rounded-none overflow-hidden hover:border-primary/40 hover:shadow-sm transition-all duration-200 relative">
+                      <div key={img.id} className="group bg-card border border-border rounded-lg overflow-hidden hover:border-primary/40 hover:shadow-sm transition-all duration-200 relative">
                         <div className="aspect-square w-full relative overflow-hidden bg-muted">
                           <img 
                             src={img.cloudinary_url || ""} 
@@ -280,10 +254,10 @@ export default function MyFilesPage() {
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute inset-0 bg-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2 p-2">
-                            <Button size="sm" variant="secondary" className="w-full bg-white hover:bg-muted text-foreground rounded-none border border-border h-7 text-xs" onClick={() => window.open(img.cloudinary_url || "", "_blank")}>
+                            <Button size="sm" variant="secondary" className="w-full bg-white hover:bg-muted text-foreground rounded-lg border border-border h-7 text-xs" onClick={() => window.open(img.cloudinary_url || "", "_blank")}>
                               <ExternalLink className="w-3 h-3 mr-1" /> Open Link
                             </Button>
-                            <Button size="sm" variant="secondary" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-none border-none h-7 text-xs" onClick={() => {
+                            <Button size="sm" variant="secondary" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg border-none h-7 text-xs" onClick={() => {
                               const link = document.createElement('a');
                               link.href = img.cloudinary_url || "";
                               link.download = img.filename;

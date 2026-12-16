@@ -28,10 +28,10 @@ export function RobotAvatar({
           ${isListening 
             ? 'bg-red-500/20 scale-125 blur-2xl animate-pulse' 
             : isSpeaking 
-            ? 'bg-cyan-500/20 scale-110 blur-2xl animate-pulse' 
+            ? 'bg-primary/20 scale-110 blur-2xl animate-pulse' 
             : isProcessing
-            ? 'bg-purple-500/20 scale-105 blur-xl animate-spin'
-            : 'bg-indigo-500/10 scale-90 blur-xl group-hover:scale-100 group-hover:bg-indigo-500/20'
+            ? 'bg-primary/20 scale-105 blur-xl animate-spin'
+            : 'bg-primary/10 scale-90 blur-xl group-hover:scale-100 group-hover:bg-primary/20'
           }
         `} 
       />
@@ -39,8 +39,8 @@ export function RobotAvatar({
       {/* Outer Wave Rings */}
       {(isListening || isSpeaking) && (
         <>
-          <div className="absolute w-80 h-80 border border-cyan-400/30 rounded-full animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite] pointer-events-none" />
-          <div className="absolute w-96 h-96 border border-purple-500/20 rounded-full animate-[ping_4s_cubic-bezier(0,0,0.2,1)_infinite_1s] pointer-events-none" />
+          <div className="absolute w-80 h-80 border border-primary/40 rounded-full animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite] pointer-events-none" />
+          <div className="absolute w-96 h-96 border border-primary/40 rounded-full animate-[ping_4s_cubic-bezier(0,0,0.2,1)_infinite_1s] pointer-events-none" />
         </>
       )}
 
@@ -189,15 +189,15 @@ export function RobotAvatar({
         ${isListening 
           ? 'bg-red-500/20 border-red-500/40 text-red-300 shadow-[0_0_20px_rgba(239,68,68,0.3)]' 
           : isSpeaking 
-          ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.3)]' 
+          ? 'bg-primary/20 border-primary/40 text-primary/70 shadow-[0_0_20px_rgba(79,70,229,0.25)]' 
           : isProcessing
-          ? 'bg-purple-500/20 border-purple-500/40 text-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.3)]'
-          : 'bg-neutral-900/80 border-neutral-800 text-neutral-400 group-hover:border-indigo-500/50 group-hover:text-indigo-300'
+          ? 'bg-primary/20 border-primary/40 text-primary/70 shadow-[0_0_20px_rgba(79,70,229,0.25)]'
+          : 'bg-neutral-900/80 border-neutral-800 text-neutral-400 group-hover:border-primary/40 group-hover:text-primary/70'
         }
       `}>
         {isProcessing ? (
           <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-400" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary/70" />
             <span>Thinking...</span>
           </>
         ) : isListening ? (
@@ -207,12 +207,12 @@ export function RobotAvatar({
           </>
         ) : isSpeaking ? (
           <>
-            <Volume2 className="w-3.5 h-3.5 animate-bounce text-cyan-400" />
+            <Volume2 className="w-3.5 h-3.5 animate-bounce text-primary/70" />
             <span>Voxa AI Speaking...</span>
           </>
         ) : (
           <>
-            <MicOff className="w-3.5 h-3.5 text-neutral-500 group-hover:text-indigo-400" />
+            <MicOff className="w-3.5 h-3.5 text-neutral-500 group-hover:text-primary/70" />
             <span>Tap Voxa Robot to Speak</span>
           </>
         )}

@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -11,14 +12,13 @@ class MessageResponse(MessageBase):
     chat_id: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ChatCreate(BaseModel):
-    title: Optional[str] = "New Chat"
+    title: Optional[str] = Field(default="New Chat", max_length=200)
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=30000)
 
 class ChatResponse(BaseModel):
     id: str
@@ -26,8 +26,7 @@ class ChatResponse(BaseModel):
     created_at: datetime
     messages: List[MessageResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class StandardChatResponse(BaseModel):
     success: bool = True

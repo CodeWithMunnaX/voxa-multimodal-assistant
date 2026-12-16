@@ -1,12 +1,13 @@
-from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime
 
 class DocumentCreate(BaseModel):
-    filename: str
+    filename: str = Field(max_length=255)
     file_type: Optional[str] = None
     file_size: Optional[int] = None
-    extracted_text: Optional[str] = None
+    extracted_text: Optional[str] = Field(default=None, max_length=60000)
     chat_id: Optional[str] = None
     cloudinary_url: Optional[str] = None
     cloudinary_public_id: Optional[str] = None
@@ -21,8 +22,7 @@ class DocumentResponse(BaseModel):
     cloudinary_public_id: Optional[str]
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class StandardDocumentResponse(BaseModel):
     success: bool = True

@@ -1,77 +1,92 @@
 # Voxa AI
 
-Voxa AI is a comprehensive multimodal AI assistant and intelligent tutoring platform. It seamlessly integrates chat, voice interactions, document analysis, and presentation generation to provide a rich, interactive learning and productivity experience.
+A study and interview-prep assistant. Chat with an AI, ask questions about your own PDFs, get notes, slide outlines and quizzes on any topic, and practise job interviews out loud with a score at the end. Every chat, file and note is saved to your account.
 
-## 🚀 Features
+**Live:** https://voxa.codewithmunnax.com · **API:** https://voxa-api-wvlu.onrender.com/health
 
-- **Conversational AI & Tutor:** Context-aware intelligent chat for answering questions and guided learning.
-- **Voice Sessions:** Real-time voice interactions for hands-free assistance.
-- **Document Intelligence:** Upload, parse, and analyze PDFs and other documents to extract text and generate insights.
-- **Notes & Presentations:** Automatically generate structured notes and presentation materials from your sessions.
-- **Analytics & Tracking:** Monitor your usage, study habits, and learning progress.
-- **Cloud Media Storage:** Integration with Cloudinary for seamless document and media management.
+Demo login: `demo@codewithmunnax.com` / `Demo@1234` (or press **Try the demo account** on the home page). The demo account is read-only for profile, password and history deletion.
 
-## 💻 Tech Stack
+> The API runs on Render's free plan and sleeps when idle, so the first request can take up to a minute.
 
-### Frontend
-- **Framework:** [Next.js](https://nextjs.org/) (App Router, React 19)
-- **Styling:** Tailwind CSS & [shadcn/ui](https://ui.shadcn.com/)
-- **State Management:** Zustand
-- **Animations:** Framer Motion
-- **Data Visualization:** Recharts
-- **PDF Parsing:** pdf-parse & pdf2json
+![Dashboard](docs/screenshots/dashboard.png)
 
-### Backend
-- **Framework:** [FastAPI](https://fastapi.tiangolo.com/) (Python)
-- **Architecture:** MVC (Controllers, Models, Services)
-- **Database:** SQLAlchemy & Alembic (SQLite by default, easily extensible to PostgreSQL)
-- **AI Integration:** Google Gemini & Generative AI SDKs
-- **File Storage:** Cloudinary
-- **Rate Limiting:** SlowAPI
+## What it does
 
-## 🛠️ Setup Instructions
+| Tool | What you get |
+| --- | --- |
+| AI Chat | Markdown answers with code highlighting and tables, voice input, saved history |
+| Doc Analyzer | Upload a PDF, DOCX or TXT (up to 10 MB), ask questions about it, generate a quiz from it |
+| AI Tutor | Lessons by subject and level, with follow-up questions |
+| Quiz Me | 3 to 10 multiple choice questions on any topic, checked answers with explanations |
+| AI Notes | Study notes and mind maps in Markdown, downloadable as `.md` |
+| Presentations | Slide outlines (3 to 12 slides) from one prompt |
+| Mock Interview | Role and level aware interviewer that remembers the conversation, then scores technical and communication skills |
+| Voice Assistant | Speech in (Web Speech API) and spoken replies |
 
-### Prerequisites
-- Node.js (v18+)
-- Python (3.9+)
-- API Keys for Google Gemini and Cloudinary
+| Landing | Quiz | Doc Analyzer |
+| --- | --- | --- |
+| ![Landing](docs/screenshots/landing.png) | ![Quiz](docs/screenshots/quiz.png) | ![Doc Analyzer](docs/screenshots/doc-analyzer.png) |
 
-### 1. Backend Setup
+## Architecture
+
+```
+Next.js 16 (Vercel)  ──HTTPS + JWT──►  FastAPI (Render)  ──►  Postgres (Neon)
+  React 19, Tailwind v4,                 async SQLAlchemy        SQLite locally
+  shadcn/ui, Zustand                     slowapi rate limits
+  PDF/DOCX text extraction               OpenAI-compatible client ──► Groq / Gemini / OpenAI
+                                         Cloudinary (image uploads)
+```
+
+- **One AI client, three providers.** `app/services/ai.py` talks to any OpenAI-compatible endpoint. It uses Groq if `GROQ_API_KEY` is set, otherwise Gemini, otherwise OpenAI, with retries, a 45 second timeout, trimmed history and capped message size. If no key is set the API says so with a 503 instead of returning made-up output.
+- **Structured output.** Quizzes, slide decks and interview scores ask the model for JSON and validate it with Pydantic. Bad output becomes a clear error, never a fake result.
+- **Security.** bcrypt passwords, JWT auth on every user route, per-IP rate limits (behind Render's proxy), CORS limited to the frontend origins, uploads limited to signed-in users, images only, 5 MB. Error responses never include stack traces, and login does not reveal whether an email exists. AI Markdown is rendered with `react-markdown`, never as raw HTML.
+
+## Run it locally
+
+Backend (Python 3.12):
+
 ```bash
 cd Backend-
-# Create and activate a virtual environment
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env and add your Gemini API key, Cloudinary credentials, etc.
-
-# Run database migrations
-alembic upgrade head
-
-# Start the FastAPI server
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env        # add GROQ_API_KEY (free at console.groq.com)
+python seed.py              # optional: demo user with sample chats, notes and documents
 uvicorn app.main:app --reload --port 8000
 ```
-The API will be available at `http://localhost:8000`. You can view the API documentation at `http://localhost:8000/docs`.
 
-### 2. Frontend Setup
+Without `DATABASE_URL` the API uses a local SQLite file and creates the tables on start. API docs are at http://localhost:8000/docs.
+
+Frontend (Node 22):
+
 ```bash
 cd frontend
-
-# Install dependencies
 npm install
-
-# Start the development server
-npm run dev
+cp .env.example .env.local
+npm run dev                 # http://localhost:3000
 ```
-The frontend will be available at `http://localhost:3000`.
 
-## 🤝 Contributing
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page.
+## Tests and CI
 
-## 📝 License
-This project is licensed under the MIT License.
+```bash
+cd Backend- && python -m pytest -q      # API tests with a fake AI provider
+cd frontend && npm run lint && npx tsc --noEmit && npm run build
+```
+
+GitHub Actions runs both on every push and pull request. Dependabot opens grouped dependency updates once a month.
+
+## Environment variables
+
+| Name | Where | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | API | Postgres URL in production; SQLite when empty |
+| `SECRET_KEY` | API | JWT signing key, required in production |
+| `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` | API | At least one for AI features |
+| `AI_MODEL` | API | Optional model override |
+| `FRONTEND_URL` | API | Allowed CORS origins, comma-separated |
+| `CLOUDINARY_*` | API | Only for image uploads |
+| `NEXT_PUBLIC_API_URL` | Web | e.g. `https://voxa-api-wvlu.onrender.com/api` |
+
+## Deploy
+
+- API: `render.yaml` defines the free Render web service (root `Backend-`, health check `/health`). Secrets are set in the Render dashboard.
+- Web: Vercel project with root `frontend` and `NEXT_PUBLIC_API_URL` set.

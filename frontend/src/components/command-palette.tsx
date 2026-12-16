@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Command } from "cmdk"
-import { Search, Settings, MessageSquare, LayoutDashboard, FileText, User } from "lucide-react"
+import { Search, Settings, MessageSquare, LayoutDashboard, User } from "lucide-react"
 
 export function CommandPalette() {
   const [open, setOpen] = React.useState(false)

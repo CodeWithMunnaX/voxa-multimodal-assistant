@@ -18,6 +18,7 @@ settings = get_settings()
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 @router.post("/register", response_model=StandardUserResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/hour")
 async def register(request: Request, user: UserCreate, db: AsyncSession = Depends(get_db)):
     email = user.email.lower().strip()
     
@@ -27,7 +28,7 @@ async def register(request: Request, user: UserCreate, db: AsyncSession = Depend
     existing_user = result.scalars().first()
     
     if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="An account with this email already exists. Please sign in.")
     
     hashed_password = get_password_hash(user.password)
     new_user = User(
@@ -45,29 +46,19 @@ async def register(request: Request, user: UserCreate, db: AsyncSession = Depend
 @limiter.limit("10/minute")
 async def login(request: Request, user_login: UserLogin, db: AsyncSession = Depends(get_db)):
     email = user_login.email.lower().strip()
-    logger.info(f"Login attempt for email: {email}")
     
     query = select(User).where(User.email == email)
     result = await db.execute(query)
     user = result.scalars().first()
     
-    if not user:
-        logger.warning(f"Login failed: User not found for {email}")
+    # Same answer for an unknown email and a wrong password, so accounts can't be discovered
+    if not user or not verify_password(user_login.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
+            detail="Wrong email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-        
-    if not verify_password(user_login.password, user.hashed_password):
-        logger.warning(f"Login failed: Incorrect password for {email}")
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    
-    logger.info(f"Login successful for user: {user.id}")
+
     
     if user_login.remember_me:
         access_token_expires = timedelta(days=30)
@@ -77,7 +68,6 @@ async def login(request: Request, user_login: UserLogin, db: AsyncSession = Depe
     access_token = create_access_token(
         data={"sub": user.id}, expires_delta=access_token_expires
     )
-    logger.info(f"JWT generated successfully for user: {user.id}")
     
     return StandardTokenResponse(data=Token(access_token=access_token, token_type="bearer"))
 

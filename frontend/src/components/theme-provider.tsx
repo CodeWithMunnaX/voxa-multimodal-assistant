@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect } from "react"
 
-type Theme = "dark" | "light" | "system"
+export type Theme = "dark" | "light" | "system"
 
 interface ThemeProviderContextType {
   theme: Theme

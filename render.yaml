@@ -20,6 +20,9 @@ services:
         value: https://voxa.codewithmunnax.com,https://voxa-ai-teal.vercel.app
       - key: DATABASE_URL
         sync: false
+      # AI: set one of these. Groq is tried first, then Gemini, then OpenAI.
+      - key: GROQ_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: CLOUDINARY_CLOUD_NAME

@@ -1,10 +1,17 @@
 import React from "react"
-import ReactMarkdown from "react-markdown"
+import ReactMarkdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter"
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism"
 import { Copy, Edit2, RefreshCcw, Mic } from "lucide-react"
 import { Button } from "@/components/ui/button"
+
+// react-markdown passes its AST node along; keep it off the DOM element
+function stripNode<T extends { node?: unknown }>(props: T): Omit<T, "node"> {
+  const { node: _node, ...rest } = props
+  void _node
+  return rest
+}
 
 interface ChatMessageProps {
   role: string
@@ -25,7 +32,7 @@ export function ChatMessage({ role, content, mediaUrl, onRegenerate, onEdit }: C
     <div className={`flex flex-col gap-2 ${isUser ? 'items-end' : 'items-start'} group w-full`}>
       {!isUser && (
         <div className="flex items-center gap-2 mb-1">
-          <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#7C5CFF] to-[#4F8CFF] flex items-center justify-center shadow-md shadow-primary/20">
+          <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#4F46E5] flex items-center justify-center shadow-md shadow-primary/20">
             <Mic className="h-3.5 w-3.5 text-white" />
           </div>
         </div>
@@ -44,9 +51,10 @@ export function ChatMessage({ role, content, mediaUrl, onRegenerate, onEdit }: C
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
-                code({ node, inline, className, children, ...props }: any) {
+                code({ className, children, ...props }) {
+                  // Fenced blocks carry a language-* class; inline code has none
                   const match = /language-(\w+)/.exec(className || '')
-                  return !inline && match ? (
+                  return match ? (
                     <div className="relative mt-4 mb-4 rounded-md overflow-hidden bg-[#1E1E1E]">
                       <div className="flex items-center justify-between px-4 py-1.5 bg-neutral-800 text-xs text-neutral-400">
                         <span>{match[1]}</span>
@@ -58,8 +66,7 @@ export function ChatMessage({ role, content, mediaUrl, onRegenerate, onEdit }: C
                         </button>
                       </div>
                       <SyntaxHighlighter
-                        {...props}
-                        style={vscDarkPlus as any}
+                        style={vscDarkPlus}
                         language={match[1]}
                         PreTag="div"
                         className="!m-0 !bg-transparent text-sm"
@@ -68,12 +75,12 @@ export function ChatMessage({ role, content, mediaUrl, onRegenerate, onEdit }: C
                       </SyntaxHighlighter>
                     </div>
                   ) : (
-                    <code {...props} className="bg-muted text-foreground px-1.5 py-0.5 rounded-sm font-mono text-sm">
+                    <code {...stripNode(props)} className="bg-muted text-foreground px-1.5 py-0.5 rounded-sm font-mono text-sm">
                       {children}
                     </code>
                   )
                 }
-              }}
+              } satisfies Components}
             >
               {content}
             </ReactMarkdown>
@@ -105,7 +112,7 @@ export function ChatMessage({ role, content, mediaUrl, onRegenerate, onEdit }: C
       </div>
       
       {isUser && (
-        <div className="h-6 w-6 rounded-full bg-fuchsia-600 text-white flex items-center justify-center text-xs font-medium self-end mt-1">
+        <div className="h-6 w-6 rounded-full bg-primary text-white flex items-center justify-center text-xs font-medium self-end mt-1">
           U
         </div>
       )}
