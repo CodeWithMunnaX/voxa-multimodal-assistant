@@ -33,9 +33,9 @@ export const faqGroups: FaqGroup[] = [
   {
     title: "Privacy and account",
     items: [
-      { q: "Who can see my chats and files?", a: "Only you. Every request is checked against your account, and records are always looked up together with your user id." },
+      { q: "Who can see my chats and files?", a: "In your own account, only you. The demo account is shared by everyone who tries it, so do not put anything private there. Every request is checked against your account, and records are always looked up together with your user id." },
       { q: "How are passwords stored?", a: "As bcrypt hashes. The plain password is never stored or logged." },
-      { q: "Is my voice recorded?", a: "No. Speech recognition and read-aloud run in your browser. Only the recognised text is sent, like a typed message." },
+      { q: "Is my voice recorded?", a: "Voxa never receives or stores your audio, only the recognised text. Your browser turns speech into text, and some browsers (Chrome, for example) use their own online service for that." },
       { q: "Can I delete my history?", a: "Yes, from Settings. It removes your chats and messages from the database." },
     ],
   },

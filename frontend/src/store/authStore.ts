@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 interface User {
   id: string;
@@ -59,9 +59,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       const userData = await api.get<User>('/auth/me');
       set({ user: userData, isAuthenticated: true, isLoading: false });
     } catch (error) {
-      localStorage.removeItem('access_token');
-      sessionStorage.removeItem('access_token');
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      // Only a rejected token ends the session. A dropped connection, a page change
+      // or a server that is still waking up must not sign the person out.
+      if (error instanceof ApiError && error.status === 401) {
+        localStorage.removeItem('access_token');
+        sessionStorage.removeItem('access_token');
+        set({ user: null, isAuthenticated: false, isLoading: false });
+      } else {
+        set({ isAuthenticated: true, isLoading: false });
+      }
     }
   }
 }));
