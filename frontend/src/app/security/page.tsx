@@ -13,7 +13,7 @@ const controls = [
   { icon: Timer, title: "Abuse limits", text: "Rate limits per client IP on sign-up, AI tools and uploads. The real client IP is read correctly behind the hosting proxy." },
   { icon: ServerCog, title: "Safe errors", text: "Errors never include stack traces, SQL or internal details. Input is validated with strict length limits before it reaches the database or the model." },
   { icon: ShieldCheck, title: "Safe rendering", text: "AI output is rendered as Markdown with react-markdown, never inserted as raw HTML, so a model reply cannot run scripts in your browser." },
-  { icon: Mic, title: "Voice", text: "Speech recognition and read-aloud run in your browser. Audio is not uploaded to Voxa." },
+  { icon: Mic, title: "Voice", text: "Audio is not uploaded to Voxa, only the recognised text. Your browser turns speech into text, and some browsers (Chrome, for example) use their own online service for that." },
   { icon: Lock, title: "Transport and CORS", text: "All traffic is HTTPS. The API only accepts browser requests from Voxa's own web addresses." },
 ]
 
@@ -41,7 +41,7 @@ export default function SecurityPage() {
           <h2 className="text-xl font-semibold">What is stored</h2>
           <ul className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">
             <li>• Your name, email and password hash</li>
-            <li>• Chats and messages, generated notes and quizzes you save</li>
+            <li>• Chats and messages, generated notes</li>
             <li>• The extracted text of documents you analyse (not the original file)</li>
             <li>• Images you upload, on Cloudinary</li>
             <li>• Your settings, such as theme</li>
@@ -50,8 +50,8 @@ export default function SecurityPage() {
         <div>
           <h2 className="text-xl font-semibold">What is sent to the AI provider</h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            The message you send, the recent messages of that chat and, in Doc Analyzer, the extracted document text. Nothing else
-            from your account is sent. Providers process requests under their own API terms; do not upload documents you are not
+            The message you send, the recent messages of that chat and, in Doc Analyzer, the extracted document text. AI Tutor,
+            Quiz, Notes, Presentations, Voice and Mock Interview send what you type or say there. Nothing else from your account is sent. Providers process requests under their own API terms; do not upload documents you are not
             allowed to share.
           </p>
         </div>

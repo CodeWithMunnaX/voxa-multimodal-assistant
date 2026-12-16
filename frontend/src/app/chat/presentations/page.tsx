@@ -212,7 +212,7 @@ export default function PresentationsPage() {
                     <input 
                       type="range" 
                       min="3" 
-                      max="15" 
+                      max="12" 
                       value={slideCount} 
                       onChange={(e) => setSlideCount(parseInt(e.target.value))}
                       className="accent-orange-500"

@@ -35,11 +35,11 @@ export function Walkthrough() {
           <p className="text-sm font-semibold text-primary">One topic, start to finish</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">From a PDF you do not understand to explaining it in an interview</h2>
           <p className="mt-4 leading-relaxed text-muted-foreground">
-            The tools are designed to hand off to each other. Everything you do along the way is saved, so you can stop after any
-            step and pick it up tomorrow from History.
+            The tools are designed to hand off to each other. Your chats, documents and notes are saved, so you can stop
+            and pick them up tomorrow from History.
           </p>
           <ul className="mt-6 space-y-2 text-sm text-foreground/85">
-            {["No copy-pasting between apps", "One history for every step", "Works with your own notes and papers"].map((x) => (
+            {["No copy-pasting between apps", "One history for chats, documents and notes", "Works with your own notes and papers"].map((x) => (
               <li key={x} className="flex gap-2"><Check className="h-4 w-4 text-primary" /> {x}</li>
             ))}
           </ul>

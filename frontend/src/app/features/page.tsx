@@ -9,7 +9,7 @@ export const metadata = {
 }
 
 const shared = [
-  { title: "One account, one history", text: "Chats, documents, notes and quizzes live in the same workspace. History shows everything in one timeline." },
+  { title: "One account, one history", text: "All tools live in the same workspace. History shows your chats, documents and notes in one timeline." },
   { title: "One AI layer", text: "Every tool talks to the same model client, so retries, timeouts and error messages behave the same everywhere." },
   { title: "Honest by default", text: "If the AI is busy or returns something unusable, you get a clear message, never a made-up score or an empty page." },
   { title: "Works on any screen", text: "The app is responsive, so you can revise on a phone and continue on a laptop." },

@@ -9,7 +9,7 @@ export const metadata = {
 const principles = [
   { title: "Useful before impressive", text: "Every tool solves one job a student or job seeker already has: understand a paper, revise a chapter, test yourself, practise an interview." },
   { title: "Never fake an answer", text: "When the model fails, Voxa says so. No placeholder scores, no sample quizzes pretending to be yours, no invented usage numbers." },
-  { title: "Your data is yours", text: "Everything is scoped to your account on the server. Voice stays in the browser. Nothing is sold or shared." },
+  { title: "Your data is yours", text: "Everything is scoped to your account on the server. Audio is never uploaded to Voxa, and your data is not sold. Only what you ask goes to the AI provider." },
   { title: "Cheap to run, easy to self-host", text: "Free hosting tiers, open-weight models on Groq, and one environment file. Anyone can run their own copy." },
 ]
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
             </p>
             <p>
               Voxa puts those jobs in one workspace. Upload a paper, ask about it, turn it into a quiz, write notes on the hard parts,
-              and then practise explaining it out loud in a mock interview. Everything ends up in one History.
+              and then practise explaining it out loud in a mock interview. Your chats, documents and notes are kept in one History.
             </p>
           </div>
         </div>

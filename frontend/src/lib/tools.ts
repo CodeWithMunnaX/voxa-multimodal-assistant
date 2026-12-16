@@ -134,7 +134,7 @@ export const tools: Tool[] = [
       "Type a topic or pick one of the suggestions.",
       "Choose the level and the number of questions (3 to 10).",
       "Answer each question, then press Check answers.",
-      "Read the explanations and press Try again for a fresh set.",
+      "Read the explanations and press Try again to repeat the quiz, or New quiz for fresh questions.",
     ],
     example: {
       prompt: "SQL joins, Medium, 5 questions",

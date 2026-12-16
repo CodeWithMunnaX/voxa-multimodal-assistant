@@ -26,6 +26,7 @@ export default function InterviewPage() {
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [transcript, setTranscript] = useState("")
+  const [typedAnswer, setTypedAnswer] = useState("")
   const [response, setResponse] = useState("")
   const [isMounted, setIsMounted] = useState(false)
   const [messages, setMessages] = useState<{role: string, content: string}[]>([])
@@ -327,6 +328,28 @@ export default function InterviewPage() {
                   <p className="text-lg text-foreground mt-2">{response}</p>
                 </div>
               )}
+
+              <form
+                className="flex items-end gap-2 text-left"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!typedAnswer.trim() || isProcessing || isListening) return
+                  if (synthRef.current) synthRef.current.cancel()
+                  handleInteract(typedAnswer)
+                  setTypedAnswer("")
+                }}
+              >
+                <textarea
+                  aria-label="Type your answer"
+                  placeholder={hasRecognitionSupport ? "Or type your answer" : "Type your answer"}
+                  value={typedAnswer}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  maxLength={2000}
+                  rows={2}
+                  className="flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+                <Button type="submit" disabled={!typedAnswer.trim() || isProcessing || isListening}>Send answer</Button>
+              </form>
             </div>
           </div>
         )}
