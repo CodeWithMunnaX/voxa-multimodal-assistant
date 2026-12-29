@@ -47,14 +47,15 @@ Backend (Python 3.12):
 
 ```bash
 cd Backend-
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-cp .env.example .env        # add GROQ_API_KEY (free at console.groq.com)
-python seed.py              # optional: demo user with sample chats, notes and documents
+cp .env.example .env        # Windows: copy .env.example .env. Then add GROQ_API_KEY (free at console.groq.com)
 uvicorn app.main:app --reload --port 8000
 ```
 
-Without `DATABASE_URL` the API uses a local SQLite file and creates the tables on start. API docs are at http://localhost:8000/docs.
+The first start creates the demo account by itself, with sample chats, notes and documents: `demo@codewithmunnax.com` / `Demo@1234`. Later starts do not change it. To reset it, run `python seed.py`.
+
+Without `DATABASE_URL` the API uses a local SQLite file and creates the tables on start. The sample data can be read without an AI key. New answers need one. API docs are at http://localhost:8000/docs.
 
 Frontend (Node 22):
 
